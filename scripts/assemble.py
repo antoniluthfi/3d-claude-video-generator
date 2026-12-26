@@ -11,6 +11,7 @@ audio/sfx.wav. project.json: "end" (s), "music_volume" (0.42), "sfx_volume" (0.7
 "style": {"font", "caption_size", "caption_color", "caption_y", "highlight"} (all optional),
 "name" (file name of the video, default the project folder name),
 "overlays": [{"text": "100", "start": 48.3, "end": 49.3, "size": 210, "color": "0xFFD21E", "y": 0.27}]
+"caption_moves": [{"start": 36.5, "end": 42.6, "y": 0.63}] moves captions while something else needs their place
 """
 import json
 import os
@@ -73,7 +74,9 @@ for i, chunk in enumerate(chunks):
     body = " ".join(w["text"] for w in chunk)
     body = " ".join(s[:1].upper() + s[1:] for s in body.split())
     text(body, chunk[0]["start"], chunks[i + 1][0]["start"] if i + 1 < len(chunks) else end,
-         style.get("caption_size", 52), style.get("caption_color", "white"), style.get("caption_y", 0.6))
+         style.get("caption_size", 52), style.get("caption_color", "white"),
+         next((m["y"] for m in cfg.get("caption_moves", []) if m["start"] <= chunk[0]["start"] < m["end"]),
+              style.get("caption_y", 0.6)))
 for o in cfg.get("overlays", []):
     text(o["text"], o["start"], o["end"], o.get("size", 210), o.get("color", style.get("highlight", "0xFFD21E")), o.get("y", 0.27), 8)
 

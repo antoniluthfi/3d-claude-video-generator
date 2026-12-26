@@ -64,6 +64,7 @@ With `--audio`, caption timings are estimated from the pauses in your recording,
 Nothing third-party is stored in this repository. When a video needs them, the skill asks you before downloading:
 
 - **World map:** NASA Blue Marble (public domain). Address in `scripts/earth.py`.
+- **Phone screens** are drawn by `scripts/ui.py` (original designs, no real app logos).
 - **Characters:** [Quaternius](https://quaternius.com) models (CC0). Where to get them: `scripts/characters.py`.
   Check the author and licence of each model, since mirror sites also host CC-BY work by others.
 

@@ -11,14 +11,14 @@ Turns a topic into a 9:16 video (720x1280, 30 fps, about 60 s) built entirely fr
 
 Good at: vehicles, rooms, machines, landscapes, planet-scale ideas, first-person hands. Stylised 3D, not photorealistic. Weak at: expressive faces and realistic humans; game-style characters with built-in walk, run and wave are available (see "Characters" in references/checklist.md). Every new topic needs new 3D models and shot animation; only the tooling is reused. Say this up front when a topic leans on the weak side.
 
-Full render on a laptop with integrated graphics: about 25 minutes for a 50 s planet-and-road video, about 1 hour for a 62 s cockpit video; a draft takes about 6 minutes. Heavy shots (thousands of objects such as foam) take longer, and revision rounds come on top.
+Full render on a laptop with integrated graphics: about 25 minutes for a 50 s planet-and-road video, about 1 hour for a 62 s cockpit video, 1 to 1.5 hours for a 58 s video full of detailed city streets; a draft takes about 6 minutes (longer for city scenes). Heavy shots (thousands of objects such as foam) take longer, and revision rounds come on top.
 
 ## Setup
 
 Run `python scripts/tools.py` first: it shows which Blender, ffmpeg and font were found. Script paths in this file are relative to this skill's folder.
 
 - Blender 4.5 LTS (the shot scripts use its EEVEE Next engine; 5.x is untested). ffmpeg (ffprobe is not needed: use `ffmpeg -i`).
-- Python 3 with numpy (for synth.py).
+- Python 3 with numpy (for synth.py) and Pillow (for ui.py).
 - If something is not found, set the `BLENDER` / `FFMPEG` environment variables or `blender` / `ffmpeg` in project.json. Ask the user before installing or downloading anything.
 - Narration: either ElevenLabs (ask the user where their .env is; see .env.example) or the user's own recording (`--audio`). Never print or copy .env contents: commented lines can hold old keys, so do not dump the file even masked. Each ElevenLabs recording spends credits, so record once.
 
@@ -56,7 +56,7 @@ Stop for the user's approval after steps 2, 3, 4, 6, 8 and 9; changing a script,
 4. **Check the claims** before spending anything on narration, following "Claim check before recording" in references/sources.md: every number in a table with its assumption and what changes if it is wrong, approved by the user. `python scripts/claims.py <project>` must pass.
 5. **Record** (`python scripts/voice.py <project> --env <file>`, `--dry` first; or `--audio <recording>` for the user's own voice), then **tighten** (`python scripts/retime.py <project>`). Lock every shot's start and end to the printed sentence timings and words_final.json, so actions land on the words that name them.
 6. **Agree on the style** before modelling anything, following references/style.md: offer 2-3 directions, recommend one, record the choice in project.json.
-7. **Build shots** in shots.py, one builder per shot id (see the docstring in scripts/shotkit.py). Model procedurally; alternate close-up action with wide consequence; change shot every 2-5 s. Reuse the ready-made pieces before modelling your own: scripts/earth.py (real world map on a ball or cube) scripts/water.py (flood wave with foam, debris and spray) and scripts/characters.py (rigged game-style people: walk, wave, sit on a bike).
+7. **Build shots** in shots.py, one builder per shot id (see the docstring in scripts/shotkit.py). Model procedurally; alternate close-up action with wide consequence; change shot every 2-5 s. Reuse the ready-made pieces before modelling your own: scripts/earth.py (real world map on a ball or cube) scripts/water.py (flood wave with foam, debris and spray) scripts/characters.py (rigged game-style people: walk, wave, sit on a bike), scripts/city.py (buildings with windows and shopfronts, houses, trees, poles, wires, motorbikes, small crowd figures) and scripts/ui.py with scripts/phone.py (a phone showing a chat app, photo feed, call, payment and notifications). Phone screens and streets must look like the real thing from the first stills: plain boxes and blank screens were sent back both times.
 8. **Prove the look with stills**: `python scripts/render.py <project> --stills 1:0.5 2:4.2,5.9`, open contact.jpg, fix, repeat. Stills cannot show motion, so also check each shot at two or three times and confirm that something other than camera shake differs between them. Show the user a few shots.
 9. **Draft the whole video** before any full render: write cues.py (step 10), then `python scripts/render.py <project> --draft` and `python scripts/assemble.py <project> --draft`. Send the user output/draft.mp4 to watch: motion, pacing, cut timing and sound problems surface here instead of after an hour of rendering. It is half size, 15 fps and without raytracing, so judge lighting and fine detail from the stills.
 10. **Sound**: cues.py builds music that follows the story beats plus sound effects on actions, with the named effects in scripts/synth.py. Music ducks under narration automatically.

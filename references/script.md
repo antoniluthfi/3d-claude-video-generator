@@ -23,6 +23,9 @@ About 160-190 words for 55-65 s after pauses are trimmed and tempo is 1.2x. Meas
 
 Captions follow the narration automatically (up to 3 words, Impact, white with black outline, 60% height).
 
+## Keep the caption band free
+Captions sit at 60-65% of the height and are drawn over whatever is there. Frame boards, phone messages, notifications, in-scene text and the key action above or below that band. Where a shot cannot, move the captions for that stretch with project.json "caption_moves" (assemble.py). The lower part of a full-height phone screen also falls in the area apps cover, so put the message that matters in its upper half.
+
 ## Safe area
 TikTok, Reels and Shorts cover the edges with buttons and the caption. Keep text and anything that must be read inside: below the top 14%, above the bottom 35%, 11% in from each side. These are conservative figures taken from third-party summaries of ad templates, not an official rule for ordinary posts, so ask the user to check one upload on a phone. `assemble.py <project> --draft --guides` shades the covered parts.
 

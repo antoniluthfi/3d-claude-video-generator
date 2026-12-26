@@ -27,9 +27,12 @@ Each item below is something a viewer or the user actually caught, or a bug that
 ## Framing and reading
 - The thing the narration names is visible while it is named, not hidden behind the hand.
 - Captions fit the width (long words) and do not cover the action.
+- Watch the finished video at the moments with a board, screen or notifications: captions must not sit on them (project.json "caption_moves").
 - Check a `--draft --guides` pass: no caption, big number or key action inside the shaded areas.
 
 ## Blender and ffmpeg
+- Blender cuts material and object names at 63 characters. A cache keyed by a long name silently made tens of thousands of duplicate materials and one still took over 9 minutes: key caches by value (see city.py).
+- Hundreds of objects are slow: merge still parts into one mesh per material (city.py does this, call city.flush()).
 - 4.5 EEVEE Next engine id is BLENDER_EEVEE_NEXT. Integrated GPU: about 1-3 s per frame.
 - Distant exteriors: set camera clip_start to about 1.0 and separate flat layers (runway paint over tarmac) by at least 0.3 m, or they flicker.
 - Importing another script runs it: guard entry points with `if __name__ == "__main__"`.
