@@ -44,7 +44,7 @@ Ask Claude Code for a video, for example:
 
 > Make a video: what if the Earth were a cube?
 
-Claude writes the script and storyboard, asks you to approve the style, shows still frames, then a draft, and
+Claude first asks which sources to use (yours, or ones it finds for you to approve), writes the script and storyboard from them, asks you to approve the style, shows still frames, then a draft, and
 only then renders the full video.
 
 ## Try the pipeline by hand
@@ -73,7 +73,7 @@ Your narration voice, the font and anything you add yourself keep their own term
 
 ```
 SKILL.md       the workflow Claude follows
-references/    script pattern, style brief, checklist of known mistakes
+references/    sources, script pattern, style brief, checklist of known mistakes
 scripts/       rendering, assembly, narration, sound, and ready-made scene pieces
 examples/      the smallest working project
 ```

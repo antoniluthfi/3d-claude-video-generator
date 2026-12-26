@@ -1,5 +1,7 @@
 # Script pattern (from two viral references and one video made with this workflow)
 
+Facts come from the project's sources.md (see sources.md in this folder).
+
 ## Structure
 1. **Hook = the premise plus a picture of it, in the first sentence.** "If X..." while frame 1 already shows the danger or the transformation. No intro, no logo.
 2. **Correct the obvious guess** right away ("You'd think the plane just drops. It doesn't.").

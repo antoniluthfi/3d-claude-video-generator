@@ -28,6 +28,7 @@ Run `python scripts/tools.py` first: it shows which Blender, ffmpeg and font wer
 <project>/
   project.json    shots, timings, settings
   storyboard.md   narration lines start with ">"; then the shot table
+  sources.md      agreed references and where each claim comes from
   shots.py        Blender scenes (import the skill's helpers via os.environ["SKILL_SCRIPTS"], see examples/hello)
   cues.py         writes audio/music.wav and audio/sfx.wav with synth.py
   audio/  frames/  stills/  output/
@@ -43,17 +44,18 @@ project.json:
 
 ## Workflow
 
-Stop for the user's approval after steps 2, 4, 6 and 7; changing a script, style or motion is cheap there and expensive after a full render.
+Stop for the user's approval after steps 2, 3, 5, 7 and 8; changing a script, style or motion is cheap there and expensive after a full render.
 
 1. **Understand the reference**, if given: sample frames into a contact sheet (`ffmpeg -vf "fps=1,scale=270:480,tile=8x5"`), read the burned-in captions, note cut rhythm and structure. Treat it as inspiration only: own characters, brand names, script and jokes.
-2. **Write script and storyboard** following references/script.md. Include an accuracy note for anything safety- or science-related, and check the facts. For every shot, write what changes on screen while it plays.
-3. **Record** (`python scripts/voice.py <project> --env <file>`, `--dry` first; or `--audio <recording>` for the user's own voice), then **tighten** (`python scripts/retime.py <project>`). Lock every shot's start and end to the printed sentence timings and words_final.json, so actions land on the words that name them.
-4. **Agree on the style** before modelling anything, following references/style.md: offer 2-3 directions, recommend one, record the choice in project.json.
-5. **Build shots** in shots.py, one builder per shot id (see the docstring in scripts/shotkit.py). Model procedurally; alternate close-up action with wide consequence; change shot every 2-5 s. Reuse the ready-made pieces before modelling your own: scripts/earth.py (real world map on a ball or cube) scripts/water.py (flood wave with foam, debris and spray) and scripts/characters.py (rigged game-style people: walk, wave, sit on a bike).
-6. **Prove the look with stills**: `python scripts/render.py <project> --stills 1:0.5 2:4.2,5.9`, open contact.jpg, fix, repeat. Stills cannot show motion, so also check each shot at two or three times and confirm that something other than camera shake differs between them. Show the user a few shots.
-7. **Draft the whole video** before any full render: write cues.py (step 8), then `python scripts/render.py <project> --draft` and `python scripts/assemble.py <project> --draft`. Send the user output/draft.mp4 to watch: motion, pacing, cut timing and sound problems surface here instead of after an hour of rendering. It is half size, 15 fps and without raytracing, so judge lighting and fine detail from the stills.
-8. **Sound**: cues.py builds music that follows the story beats plus sound effects on actions, with the named effects in scripts/synth.py. Music ducks under narration automatically.
-9. **Render** `python scripts/render.py <project> [ids]` in the background (each shot is its own Blender process), then **assemble** `python scripts/assemble.py <project>`. Sound-only changes: add `--audio-only`, no frames needed.
-10. **Verify** against references/checklist.md, then report what you checked and what you could not (you cannot hear audio or watch motion; say so and ask the user to watch it).
+2. **Ask which sources to use before writing anything**, following references/sources.md. Do not draft the script from memory while waiting. Record the agreed sources in <project>/sources.md.
+3. **Write script and storyboard** following references/script.md. Every factual claim and number in the narration must trace to sources.md: a source you actually read, your own calculation (state the assumptions), or a marked story device. Add an accuracy note saying which is which. For every shot, write what changes on screen while it plays.
+4. **Record** (`python scripts/voice.py <project> --env <file>`, `--dry` first; or `--audio <recording>` for the user's own voice), then **tighten** (`python scripts/retime.py <project>`). Lock every shot's start and end to the printed sentence timings and words_final.json, so actions land on the words that name them.
+5. **Agree on the style** before modelling anything, following references/style.md: offer 2-3 directions, recommend one, record the choice in project.json.
+6. **Build shots** in shots.py, one builder per shot id (see the docstring in scripts/shotkit.py). Model procedurally; alternate close-up action with wide consequence; change shot every 2-5 s. Reuse the ready-made pieces before modelling your own: scripts/earth.py (real world map on a ball or cube) scripts/water.py (flood wave with foam, debris and spray) and scripts/characters.py (rigged game-style people: walk, wave, sit on a bike).
+7. **Prove the look with stills**: `python scripts/render.py <project> --stills 1:0.5 2:4.2,5.9`, open contact.jpg, fix, repeat. Stills cannot show motion, so also check each shot at two or three times and confirm that something other than camera shake differs between them. Show the user a few shots.
+8. **Draft the whole video** before any full render: write cues.py (step 9), then `python scripts/render.py <project> --draft` and `python scripts/assemble.py <project> --draft`. Send the user output/draft.mp4 to watch: motion, pacing, cut timing and sound problems surface here instead of after an hour of rendering. It is half size, 15 fps and without raytracing, so judge lighting and fine detail from the stills.
+9. **Sound**: cues.py builds music that follows the story beats plus sound effects on actions, with the named effects in scripts/synth.py. Music ducks under narration automatically.
+10. **Render** `python scripts/render.py <project> [ids]` in the background (each shot is its own Blender process), then **assemble** `python scripts/assemble.py <project>`. Sound-only changes: add `--audio-only`, no frames needed.
+11. **Verify** against references/checklist.md, then report what you checked and what you could not (you cannot hear audio or watch motion; say so and ask the user to watch it).
 
 Keep frames/ while the picture may still change; offer to delete it once the user is happy (about 1.3 MB per frame).
