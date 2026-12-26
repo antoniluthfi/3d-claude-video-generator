@@ -6,7 +6,7 @@ SOURCES.txt in <project>/assets/quaternius/.
 
     Creator: https://quaternius.com/packs/ultimatemodularcharacters.html (Google Drive, often over quota)
     Mirror:  https://poly.pizza/m/<id>; the page holds a https://static.poly.pizza/<uuid>.glb link
-             astronaut suit 3hC2i0CTuO, man in hoodie gKLBoRsyKe, man in T-shirt kZ3DmIoGip
+             astronaut suit 3hC2i0CTuO, man in hoodie gKLBoRsyKe, man in T-shirt kZ3DmIoGip, woman jpKRgGDxhk
 
 Built-in animations include Idle, Walk, Run, Wave, Interact, Death, Roll. There is no riding or driving
 pose: use seat(). Faces cannot emote; show feelings with the body (head drops, arm falls).
@@ -20,7 +20,17 @@ pose: use seat(). Faces cannot emote; show feelings with the body (head drops, a
         who.set_pose(pose); who.turn("Head", 0.4 * sad, (1, 0, 0)); who.key(f)
 
 All positions given to move/point/reach are in the character's own space before `height` scaling: about
-1.85 tall, facing -Y, its left towards +X.
+1.85 tall, facing -Y, its left towards +X. Packs with other file units are converted to this.
+
+Women (the woman model above): her "Idle" holds the right arm out, call relax() after set_pose; "Standing"
+is a get-up move, not a standing pose. Match skin and tell people apart with recolor():
+    characters.recolor(who, {"Skin": "BA9C79", "Shirt": "D9577E"})     # BA9C79 is the men's skin
+
+There is no child or elderly model: make them from the adults, so the style stays the same.
+    kid = characters.Character(path, height=1.1)   # then, after set_pose: child(kid); ground(kid)
+    gran = characters.Character(path, height=1.56) # sample Walk at 0.6 speed; then, after set_pose:
+    grey(gran); bend(gran, 0.5); ground(gran); glasses(gran); cane(gran)
+The cane does not move: use it on standing figures, or animate it yourself for a walk.
 """
 import math
 
@@ -63,7 +73,7 @@ class Character:
             new.remove(o)
             bpy.data.objects.remove(o)
         self.arm = next(o for o in new if o.type == "ARMATURE")
-        self.actions = {a.name.split("|")[-1].split(".")[0]: a for a in bpy.data.actions if a not in acts}
+        self.actions = {a.name.split("|")[-1].split(".")[0].replace("Female_", ""): a for a in bpy.data.actions if a not in acts}
         if self.arm.animation_data:
             self.arm.animation_data_clear()
         self.root = bpy.data.objects.new("character", None)
@@ -75,6 +85,7 @@ class Character:
             matte(m, glow, lighten)
         _update()
         tall = (self.arm.matrix_world @ self.arm.data.bones["Head"].head_local).z / 0.86
+        self.unit = tall / 1.84  # packs differ in file units; all positions are given as for a 1.84 rig
         self.root.scale = (height / tall,) * 3
         self.root.parent = parent
         self.reset()
@@ -85,7 +96,7 @@ class Character:
         _update()
 
     def _space(self):
-        return self.root.matrix_world.inverted() @ self.arm.matrix_world
+        return Matrix.Scale(1 / self.unit, 4) @ self.root.matrix_world.inverted() @ self.arm.matrix_world
 
     def pos(self, bone):
         return self._space() @ self.arm.pose.bones[bone].head
@@ -122,7 +133,7 @@ class Character:
 
     def reach_hand(self, side, target, pole):
         """side "L" or "R": put the wrist at target, elbow towards pole."""
-        upper, lower, wrist = f"UpperArm.{side}", f"LowerArm.{side}", f"Wrist.{side}"
+        upper, lower, wrist = f"UpperArm.{side}", f"LowerArm.{side}", (f"Wrist.{side}" if f"Wrist.{side}" in self.arm.pose.bones else f"Palm.{side}")
         a, t = self.pos(upper), Vector(target)
         joint = self._joint(a, t, (self.pos(lower) - a).length, (self.pos(wrist) - self.pos(lower)).length, Vector(pole))
         self.point(upper, lower, joint - a)
@@ -192,3 +203,120 @@ def seat(c, hips, grip, footrest, lean=math.radians(38)):
     for side, s in (("L", 1.0), ("R", -1.0)):
         c.reach_hand(side, at(grip, s), at((-0.1, 0.7, 0.8), s))
         c.reach_foot(side, at(footrest, s), at((footrest[0] + 0.36, footrest[1] + 0.03, footrest[2] + 0.8), s))
+
+
+def recolor(c, colors):
+    """colors: {material name: "RRGGBB"} for this character's parts, e.g. {"Skin": "BA9C79"}."""
+    def linear(h):
+        v = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        return [x / 12.92 if x < 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in v]
+
+    for o in c.root.children_recursive:
+        for slot in o.material_slots if o.type == "MESH" else []:
+            name = slot.material.name.split(".")[0]
+            if name in colors:
+                m = slot.material.copy()
+                slot.material = m
+                b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+                for socket in ("Base Color", "Emission Color"):
+                    for link in list(b.inputs[socket].links):
+                        m.node_tree.links.remove(link)
+                    b.inputs[socket].default_value = (*linear(colors[name]), 1)
+
+
+def child(c, head=1.9, legs=0.78, arms=0.82, thick=1.18):
+    """An adult rig read as a child: big head, short limbs. Create it with a small height, call after
+    set_pose, then ground(c)."""
+    c.arm.pose.bones["Head"].scale = (head, head, head)
+    for bone, k in [("UpperLeg.L", legs), ("UpperLeg.R", legs), ("UpperArm.L", arms), ("UpperArm.R", arms)]:
+        c.arm.pose.bones[bone].scale = (thick, k, thick)  # y runs along the bone: shorter but chubbier
+    _update()
+    for side in "LR":
+        c.follow_foot(side)
+
+
+def ground(c):
+    """Stand the posed figure on the floor (z = 0 of its parent)."""
+    dg, low = bpy.context.evaluated_depsgraph_get(), []
+    for o in c.root.children_recursive:
+        if o.type == "MESH":
+            e = o.evaluated_get(dg)
+            me = e.to_mesh()
+            low.append(min((e.matrix_world @ v.co).z for v in me.vertices))
+            e.to_mesh_clear()
+    c.root.location.z -= min(low)
+    _update()
+
+
+def _world(c, bone):
+    return c.arm.matrix_world @ c.arm.pose.bones[bone].head
+
+
+def _solid(mesh_op, parent, color, **kw):
+    mesh_op(**kw)
+    o = bpy.context.object
+    m = bpy.data.materials.new("prop")
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*color, 1)
+    b.inputs["Emission Color"].default_value = (*color, 1)
+    b.inputs["Emission Strength"].default_value = 0.1
+    o.data.materials.append(m)
+    _update()
+    world = o.matrix_world.copy()
+    o.parent = parent
+    o.matrix_world = world
+    return o
+
+
+def glasses(c, forward=None, up=None, gap=0.042):
+    """Round glasses that follow the head. Offsets are in units of the figure's height / 1.84."""
+    if forward is None:  # the women's face sits further in front of the head bone
+        forward = 0.152 if "Palm.L" in c.arm.pose.bones else 0.115
+    if up is None:
+        up = 0.05 if "Palm.L" in c.arm.pose.bones else 0.09
+    k = c.root.matrix_world.to_scale()[0] * c.unit
+    ahead = (c.root.matrix_world.to_quaternion() @ Vector((0, -1, 0))).normalized()
+    side = ahead.cross(Vector((0, 0, 1)))
+    head = _world(c, "Head") + ahead * forward * k + Vector((0, 0, up * k))
+    holder = bpy.data.objects.new("glasses", None)
+    bpy.context.scene.collection.objects.link(holder)
+    black = (0.01, 0.01, 0.012)
+    for s in (-1, 1):
+        _solid(bpy.ops.mesh.primitive_torus_add, holder, black, major_radius=0.032 * k, minor_radius=0.006 * k,
+               location=head + side * s * gap * k, rotation=ahead.to_track_quat("Z", "Y").to_euler())
+    _solid(bpy.ops.mesh.primitive_cylinder_add, holder, black, radius=0.005 * k, depth=0.022 * k, location=head,
+           rotation=side.to_track_quat("Z", "Y").to_euler())
+    world = holder.matrix_world.copy()
+    holder.parent, holder.parent_type, holder.parent_bone = c.arm, "BONE", "Head"
+    _update()
+    holder.matrix_world = world
+
+
+def cane(c, side="R"):
+    """A walking stick from the hand to the floor. Call after ground(c); pose once, it does not animate."""
+    hand = _world(c, f"Wrist.{side}" if f"Wrist.{side}" in c.arm.pose.bones else f"Palm.{side}")
+    k = c.root.matrix_world.to_scale()[0] * c.unit
+    ahead = (c.root.matrix_world.to_quaternion() @ Vector((0, -1, 0))).normalized()
+    top = hand + ahead * 0.05 * k + Vector((0, 0, -0.05 * k))
+    foot = Vector((top.x, top.y, c.root.parent.matrix_world.translation.z if c.root.parent else 0.0)) + ahead * 0.14 * k
+    stick = top - foot
+    _solid(bpy.ops.mesh.primitive_cylinder_add, c.root, (0.12, 0.05, 0.015), radius=0.016 * k, depth=stick.length,
+           location=(top + foot) / 2, rotation=stick.to_track_quat("Z", "Y").to_euler())
+    _solid(bpy.ops.mesh.primitive_uv_sphere_add, c.root, (0.12, 0.05, 0.015), radius=0.032 * k, location=top)
+
+
+def grey(c):
+    recolor(c, {"Hair": "D8D6D2", "Eyebrows": "BFBDB8", "HairBase": "CFCDC9"})
+
+
+def bend(c, stoop=0.32):
+    """An old back: call after set_pose, lifts the head again. Walk at 0.6 speed too."""
+    for bone, share in (("Abdomen", 0.55), ("Torso", 0.45), ("Neck", -0.35), ("Head", -0.35)):
+        c.turn(bone, stoop * share, (1, 0, 0))
+
+
+def relax(c):
+    """The women's Idle holds the right arm out: copy the left arm's place. Call after set_pose."""
+    x, y, z = c.pos("Palm.L")
+    c.reach_hand("R", (-x, y, z), (-0.8, 0.4, 1.0))

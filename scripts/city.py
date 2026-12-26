@@ -362,7 +362,11 @@ def motorbike(x, y, color, rz=0.0, parent=None):
     cube((-0.2, 0, 0.55), (0.46, 0.17, 0.06), plain((0.01, 0.01, 0.012), 0.7), r)
     rod((0.42, 0, 0.19), (0.3, 0, 0.72), 0.05, steel, r)
     ball((0.34, 0, 0.66), (0.2, 0.2, 0.22), paint, r)
-    rod((0.29, -0.24, 0.75), (0.29, 0.24, 0.75), 0.03, steel, r)
+    rod((0.34, 0, 0.70), (0.29, 0, 0.84), 0.035, steel, r)  # stem: the bar sits clear of the headlight
+    rod((0.29, -0.24, 0.84), (0.29, 0.24, 0.84), 0.028, steel, r)
+    for side in (-1, 1):  # grips and foot pegs a rider can be posed on
+        cyl((0.29, side * 0.24, 0.84), 0.05, 0.11, tyre, r, (math.pi / 2, 0, 0))
+        rod((0.06, side * 0.08, 0.3), (0.06, side * 0.24, 0.3), 0.03, steel, r)
     ball((0.44, 0, 0.66), (0.06, 0.11, 0.11), plain(rgb("FFF2C8"), 0.3, 0, 1.6), r)
     ball((-0.5, 0, 0.46), (0.05, 0.1, 0.07), plain(rgb("FF3030"), 0.3, 0, 1.2), r)
     return r
