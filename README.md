@@ -44,8 +44,8 @@ Ask Claude Code for a video, for example:
 
 > Make a video: what if the Earth were a cube?
 
-Claude first asks which sources to use (yours, or ones it finds for you to approve), writes the script and storyboard from them, asks you to approve the style, shows still frames, then a draft, and
-only then renders the full video.
+Claude first asks which sources to use (yours, or ones it finds for you to approve), writes the script and storyboard from them, has you approve a table of every claim before anything is recorded, asks you to approve the style, shows still frames, then a draft, and
+only then renders the full video. It comes with an upload kit: titles, caption, hashtags, description with sources and a cover image.
 
 ## Try the pipeline by hand
 

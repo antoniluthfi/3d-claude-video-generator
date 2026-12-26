@@ -1,13 +1,15 @@
-"""Frames + narration + music + sound effects + captions -> output/video.mp4
+"""Frames + narration + music + sound effects + captions -> output/<project folder name>.mp4
 
 python assemble.py <project>                full assembly from frames/
 python assemble.py <project> --draft        preview from draft/frames -> output/draft.mp4
+python assemble.py <project> --draft --guides   same, with the areas apps cover shaded
 python assemble.py <project> --audio-only   remix sound only, keeping the existing picture
                                             (works after frames/ was deleted)
 
 Uses audio/narration_final.wav, audio/words_final.json and, if present, audio/music.wav and
 audio/sfx.wav. project.json: "end" (s), "music_volume" (0.42), "sfx_volume" (0.75),
-"style": {"font", "caption_size", "caption_color", "highlight"} (all optional),
+"style": {"font", "caption_size", "caption_color", "caption_y", "highlight"} (all optional),
+"name" (file name of the video, default the project folder name),
 "overlays": [{"text": "100", "start": 48.3, "end": 49.3, "size": 210, "color": "0xFFD21E", "y": 0.27}]
 """
 import json
@@ -30,7 +32,10 @@ with open(os.path.join(project, "project.json"), encoding="utf-8") as fh:
 ffmpeg = tools.find("ffmpeg", cfg)
 fps, end = cfg.get("fps", 30), cfg["end"]
 audio = os.path.join(project, "audio")
-video = os.path.join(project, "output", "draft.mp4" if draft else "video.mp4")
+video = os.path.join(project, "output", "draft.mp4") if draft else tools.output_video(project, cfg)
+guides = "--guides" in sys.argv
+if guides and not draft:
+    sys.exit("--guides is for drafts only")
 style = cfg.get("style", {})
 font = tools.font(style.get("font")).replace("\\", "/").replace(":", "\\:")
 scale = cfg.get("size", [720, 1280])[0] * (0.5 if draft else 1) / 720  # text follows the picture size
@@ -54,7 +59,7 @@ if cur:
 draw = []
 
 
-def text(body, start, stop, size, color="white", y=0.76, border=4):
+def text(body, start, stop, size, color="white", y=0.6, border=4):
     size, border = round(size * scale), max(1, round(border * scale))
     name = f"t{len(draw)}.txt"
     with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
@@ -68,12 +73,20 @@ for i, chunk in enumerate(chunks):
     body = " ".join(w["text"] for w in chunk)
     body = " ".join(s[:1].upper() + s[1:] for s in body.split())
     text(body, chunk[0]["start"], chunks[i + 1][0]["start"] if i + 1 < len(chunks) else end,
-         style.get("caption_size", 52), style.get("caption_color", "white"))
+         style.get("caption_size", 52), style.get("caption_color", "white"), style.get("caption_y", 0.6))
 for o in cfg.get("overlays", []):
     text(o["text"], o["start"], o["end"], o.get("size", 210), o.get("color", style.get("highlight", "0xFFD21E")), o.get("y", 0.27), 8)
 
+if guides:  # keep text and faces out of the shaded parts
+    for box in ("x=0:y=0:w=iw:h=ih*0.14", "x=0:y=ih*0.65:w=iw:h=ih*0.35",
+                "x=0:y=ih*0.14:w=iw*0.11:h=ih*0.51", "x=iw*0.89:y=ih*0.14:w=iw*0.11:h=ih*0.51"):
+        draw.append(f"drawbox={box}:color=red@0.3:t=fill")
+
 inputs, graph, mix = [], [], ["[voice]"]
 if audio_only:
+    legacy = os.path.join(project, "output", "video.mp4")  # projects made before videos were named
+    if not os.path.exists(video) and os.path.exists(legacy):
+        video = legacy
     old = os.path.join(tmp, "picture.mp4")
     shutil.move(video, old)
     inputs += ["-i", old]

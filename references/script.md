@@ -21,7 +21,10 @@ About 160-190 words for 55-65 s after pauses are trimmed and tempo is 1.2x. Meas
 
 "What moves" is the action or change inside the shot: something happens, is revealed, breaks, arrives or reacts, or the camera travels far enough to show something new. A vehicle shaking on a road does not count. The climax shots need it most; a still view there reads as a slideshow.
 
-Captions follow the narration automatically (up to 3 words, Impact, white with black outline, 76% height).
+Captions follow the narration automatically (up to 3 words, Impact, white with black outline, 60% height).
+
+## Safe area
+TikTok, Reels and Shorts cover the edges with buttons and the caption. Keep text and anything that must be read inside: below the top 14%, above the bottom 35%, 11% in from each side. These are conservative figures taken from third-party summaries of ad templates, not an official rule for ordinary posts, so ask the user to check one upload on a phone. `assemble.py <project> --draft --guides` shades the covered parts.
 
 ## Two visual modes
 - **POV procedure** (vehicle or room): first-person arms from the seat or doorway, alternating with exterior shots showing the result.

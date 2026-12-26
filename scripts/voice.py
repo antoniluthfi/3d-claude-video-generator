@@ -10,6 +10,7 @@ Narration = every line in <project>/storyboard.md that starts with ">".
 The .env (or the environment) needs ELEVENLABS_API_KEY, VOICE_ID and optionally MODEL_ID. Values are never printed.
 project.json "spoken" maps a caption form to how it must be pronounced, e.g. {"AP1": "A-P satu"}.
 Does nothing if the narration already exists.
+Refuses to record until claims.py passes (sources written down and approved by the user).
 """
 import argparse
 import base64
@@ -22,6 +23,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import claims  # noqa: E402
 import tools  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -29,6 +31,7 @@ ap.add_argument("project")
 ap.add_argument("--env", default=os.environ.get("VIDEO_ENV_FILE"))
 ap.add_argument("--dry", action="store_true")
 ap.add_argument("--audio", help="your own recording of the narration")
+ap.add_argument("--skip-claims", action="store_true", help="only if the user says to record without the claim check")
 args = ap.parse_args()
 
 with open(os.path.join(args.project, "project.json"), encoding="utf-8") as fh:
@@ -38,6 +41,9 @@ with open(os.path.join(args.project, "storyboard.md"), encoding="utf-8") as fh:
 for written, spoken in cfg.get("spoken", {}).items():
     text = text.replace(written, spoken)
 print(f"{len(text)} characters\n{text}")
+issues = [] if args.skip_claims else claims.problems(args.project)
+for issue in issues:
+    print("claims:", issue)
 if args.dry:
     sys.exit()
 
@@ -45,6 +51,10 @@ out = os.path.join(args.project, "audio")
 mp3, words_path = os.path.join(out, "narration.mp3"), os.path.join(out, "words.json")
 if os.path.exists(mp3) and os.path.exists(words_path):
     sys.exit("narration already exists, no credits spent")
+
+
+if issues:
+    sys.exit("not recorded: settle the claims above first (references/sources.md)")
 
 
 def estimate(recording):

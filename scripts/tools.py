@@ -55,6 +55,12 @@ def font(wanted=None):
     raise SystemExit('no caption font found: set "style": {"font": "/path/to/a/bold.ttf"} in project.json')
 
 
+def output_video(project, cfg):
+    """output/<project folder name>.mp4 (or "name" in project.json), so files are recognisable."""
+    project = os.path.abspath(project)
+    return os.path.join(project, "output", (cfg.get("name") or os.path.basename(project)) + ".mp4")
+
+
 if __name__ == "__main__":
     for label, get in (("blender", lambda: find("blender")), ("ffmpeg", lambda: find("ffmpeg")), ("font", font)):
         try:

@@ -11,7 +11,7 @@ Offer 2-3 directions that differ in mood, not just colour, recommend one, and wa
 Record the choice in project.json; assemble.py reads it. Leave "font" out to get Impact or the closest bold font on that machine, or give a path to a .ttf:
 
 ```json
-"style": {"caption_size": 52,
+"style": {"caption_size": 52, "caption_y": 0.6,
           "caption_color": "white", "highlight": "0xFFD21E"}
 ```
 

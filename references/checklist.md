@@ -27,6 +27,7 @@ Each item below is something a viewer or the user actually caught, or a bug that
 ## Framing and reading
 - The thing the narration names is visible while it is named, not hidden behind the hand.
 - Captions fit the width (long words) and do not cover the action.
+- Check a `--draft --guides` pass: no caption, big number or key action inside the shaded areas.
 
 ## Blender and ffmpeg
 - 4.5 EEVEE Next engine id is BLENDER_EEVEE_NEXT. Integrated GPU: about 1-3 s per frame.
