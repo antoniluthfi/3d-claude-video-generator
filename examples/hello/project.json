@@ -1,0 +1,4 @@
+{"fps": 30, "end": 4.0,
+ "shots": [{"id": "1", "start": 0.0, "end": 2.0, "interior": false},
+           {"id": "2", "start": 2.0, "end": 4.0, "interior": false}],
+ "overlays": [{"text": "HALO", "start": 0.5, "end": 1.5}]}

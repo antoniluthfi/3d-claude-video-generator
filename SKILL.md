@@ -1,0 +1,59 @@
+---
+name: 3d-claude-video-generator
+description: Produce vertical 3D "what if" short videos (TikTok/Reels/Shorts) with Blender - script, storyboard, Indonesian or English narration, 3D shots, captions, original music and sound effects. Use this whenever the user wants to make a content video, an explainer short, a "kalau ... apa yang terjadi" / "what happens if" video, a POV survival scenario, or asks for a video like a viral 3D reference, even if they only give a topic or a reference clip.
+---
+
+# 3D "what if" short videos
+
+Turns a topic into a 9:16 video (720x1280, 30 fps, about 60 s) built entirely from Python: Blender renders the pictures, ffmpeg assembles them. Talk to the user in their language.
+
+## What to promise
+
+Good at: vehicles, rooms, machines, landscapes, planet-scale ideas, first-person hands. Stylised 3D, not photorealistic. Weak at: expressive faces and realistic humans; game-style characters with built-in walk, run and wave are available (see "Characters" in references/checklist.md). Every new topic needs new 3D models and shot animation; only the tooling is reused. Say this up front when a topic leans on the weak side.
+
+Full render on a laptop with integrated graphics: about 25 minutes for a 50 s planet-and-road video, about 1 hour for a 62 s cockpit video; a draft takes about 6 minutes. Heavy shots (thousands of objects such as foam) take longer, and revision rounds come on top.
+
+## Setup
+
+Run `python scripts/tools.py` first: it shows which Blender, ffmpeg and font were found. Script paths in this file are relative to this skill's folder.
+
+- Blender 4.5 LTS (the shot scripts use its EEVEE Next engine; 5.x is untested). ffmpeg (ffprobe is not needed: use `ffmpeg -i`).
+- Python 3 with numpy (for synth.py).
+- If something is not found, set the `BLENDER` / `FFMPEG` environment variables or `blender` / `ffmpeg` in project.json. Ask the user before installing or downloading anything.
+- Narration: either ElevenLabs (ask the user where their .env is; see .env.example) or the user's own recording (`--audio`). Never print or copy .env contents: commented lines can hold old keys, so do not dump the file even masked. Each ElevenLabs recording spends credits, so record once.
+
+## Project layout
+
+```
+<project>/
+  project.json    shots, timings, settings
+  storyboard.md   narration lines start with ">"; then the shot table
+  shots.py        Blender scenes (import the skill's helpers via os.environ["SKILL_SCRIPTS"], see examples/hello)
+  cues.py         writes audio/music.wav and audio/sfx.wav with synth.py
+  audio/  frames/  stills/  output/
+```
+
+project.json:
+
+```json
+{"fps": 30, "end": 62.2, "spoken": {"AP1": "A-P satu"},
+ "shots": [{"id": "1", "start": 0.0, "end": 3.8, "interior": true}],
+ "overlays": [{"text": "100", "start": 48.3, "end": 49.3}]}
+```
+
+## Workflow
+
+Stop for the user's approval after steps 2, 4, 6 and 7; changing a script, style or motion is cheap there and expensive after a full render.
+
+1. **Understand the reference**, if given: sample frames into a contact sheet (`ffmpeg -vf "fps=1,scale=270:480,tile=8x5"`), read the burned-in captions, note cut rhythm and structure. Treat it as inspiration only: own characters, brand names, script and jokes.
+2. **Write script and storyboard** following references/script.md. Include an accuracy note for anything safety- or science-related, and check the facts. For every shot, write what changes on screen while it plays.
+3. **Record** (`python scripts/voice.py <project> --env <file>`, `--dry` first; or `--audio <recording>` for the user's own voice), then **tighten** (`python scripts/retime.py <project>`). Lock every shot's start and end to the printed sentence timings and words_final.json, so actions land on the words that name them.
+4. **Agree on the style** before modelling anything, following references/style.md: offer 2-3 directions, recommend one, record the choice in project.json.
+5. **Build shots** in shots.py, one builder per shot id (see the docstring in scripts/shotkit.py). Model procedurally; alternate close-up action with wide consequence; change shot every 2-5 s. Reuse the ready-made pieces before modelling your own: scripts/earth.py (real world map on a ball or cube) scripts/water.py (flood wave with foam, debris and spray) and scripts/characters.py (rigged game-style people: walk, wave, sit on a bike).
+6. **Prove the look with stills**: `python scripts/render.py <project> --stills 1:0.5 2:4.2,5.9`, open contact.jpg, fix, repeat. Stills cannot show motion, so also check each shot at two or three times and confirm that something other than camera shake differs between them. Show the user a few shots.
+7. **Draft the whole video** before any full render: write cues.py (step 8), then `python scripts/render.py <project> --draft` and `python scripts/assemble.py <project> --draft`. Send the user output/draft.mp4 to watch: motion, pacing, cut timing and sound problems surface here instead of after an hour of rendering. It is half size, 15 fps and without raytracing, so judge lighting and fine detail from the stills.
+8. **Sound**: cues.py builds music that follows the story beats plus sound effects on actions, with the named effects in scripts/synth.py. Music ducks under narration automatically.
+9. **Render** `python scripts/render.py <project> [ids]` in the background (each shot is its own Blender process), then **assemble** `python scripts/assemble.py <project>`. Sound-only changes: add `--audio-only`, no frames needed.
+10. **Verify** against references/checklist.md, then report what you checked and what you could not (you cannot hear audio or watch motion; say so and ask the user to watch it).
+
+Keep frames/ while the picture may still change; offer to delete it once the user is happy (about 1.3 MB per frame).

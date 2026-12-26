@@ -1,0 +1,26 @@
+# Script pattern (from two viral references and one video made with this workflow)
+
+## Structure
+1. **Hook = the premise plus a picture of it, in the first sentence.** "If X..." while frame 1 already shows the danger or the transformation. No intro, no logo.
+2. **Correct the obvious guess** right away ("You'd think the plane just drops. It doesn't.").
+3. **Chain of problem -> action -> new problem**, joined with "but", "so", "now". Every solved step creates the next one; this is what holds attention. Never just list facts.
+4. **Second person.** The viewer is the one acting.
+5. **One concrete image per sentence**, short plain words, one number where it surprises.
+6. **A light joke** late in the middle, original.
+7. **Ending**, pick one:
+   - Loop: an unfinished last sentence that flows into the first one (rewatches). Good for survival/procedure topics.
+   - Payoff: the chain answers a big question ("...and that's why the Earth is round!"). Good for science topics; plant the question by starting from its opposite.
+
+## Length
+About 160-190 words for 55-65 s after pauses are trimmed and tempo is 1.2x. Measured in Indonesian: 851 characters gave 64 s raw and 50 s after tightening; about 1,100 characters gave 81 s raw and 62 s. Aim for 1,000-1,100 characters for 60 s, and tell the user the real length after recording.
+
+## Storyboard table
+| # | seconds | picture and camera | what moves | main caption | sound effect |
+
+"What moves" is the action or change inside the shot: something happens, is revealed, breaks, arrives or reacts, or the camera travels far enough to show something new. A vehicle shaking on a road does not count. The climax shots need it most; a still view there reads as a slideshow.
+
+Captions follow the narration automatically (up to 3 words, Impact, white with black outline, 76% height).
+
+## Two visual modes
+- **POV procedure** (vehicle or room): first-person arms from the seat or doorway, alternating with exterior shots showing the result.
+- **Third-person science** (planet or landscape): one brightly dressed character gives scale and someone to follow; alternate space-wide views with ground level.
