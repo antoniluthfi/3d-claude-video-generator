@@ -7,7 +7,9 @@
     m.save(path)
 
 Named effects (start time first, vol optional): click, beep, chime, whoosh, impact, alarm, heartbeat,
-splash, water, wind, motor, screech, siren, crack. Plus noise, tone and riser for custom ones.
+splash, water, wind, motor, screech, siren, crack, roar, chirp, squeak, horn, flap. Plus noise, tone, riser
+and voice (a pitched call) for custom ones, and sample to place a real recording:
+    m.sample(61.8, "assets/rooster.wav", vol=0.8, clip=(2.86, 5.06))   # 16-bit WAV; record its licence
 """
 import wave
 
@@ -154,6 +156,48 @@ class Track:
         """Glass or ice giving way."""
         for x in np.sort(self.rng.uniform(0, 0.35, 12)):
             self.tick(start + x, vol * self.rng.uniform(0.3, 1.0), 0.04, 120)
+
+    def voice(self, start, freqs, length, vol, harmonics=(1, 0.3), rough=0.0, rate=30.0):
+        """A pitched call: freqs are points along it, harmonics their loudness, rough a growl at `rate` Hz."""
+        t = self.t(length)
+        f = np.interp(t / t[-1], np.linspace(0, 1, len(freqs)), freqs)
+        phase = 2 * np.pi * np.cumsum(f) / SR
+        sig = sum(a * np.sin((i + 1) * phase) for i, a in enumerate(harmonics))
+        sig *= 1 - rough * (0.5 + 0.5 * np.sin(2 * np.pi * rate * t))
+        self.add(start, sig / sum(harmonics) * self.fade(t, 0.04, 0.12), vol)
+
+    def roar(self, start, length=1.2, vol=0.5, pitch=90):
+        """A large animal; lower pitch = bigger."""
+        self.voice(start, (pitch * 0.8, pitch * 1.3, pitch, pitch * 0.7), length, vol, (1, 0.8, 0.6, 0.5, 0.3, 0.2),
+                   0.7, 34)
+        self.noise(start, length, vol * 0.25, smooth=70, swell=True)
+
+    def chirp(self, start, vol=0.12, pitch=2400):
+        self.voice(start, (pitch, pitch * 1.5, pitch * 1.2), 0.09, vol, (1, 0.25))
+
+    def squeak(self, start, vol=0.12):
+        self.voice(start, (2200, 2900, 2300), 0.11, vol, (1, 0.15))
+
+    def horn(self, start, vol=0.2, freq=430):
+        for dt in (0.0, 0.22):
+            self.voice(start + dt, (freq, freq), 0.15, vol, (1, 0.7, 0.4, 0.2))
+
+    def flap(self, start, vol=0.3):
+        self.noise(start, 0.16, vol, smooth=25, swell=True)
+
+    def sample(self, start, path, vol=1.0, clip=None):
+        """A 16-bit WAV recording (or a clip=(from, to) piece of it) at `start`, peak scaled to vol."""
+        with wave.open(path, "rb") as fh:
+            if fh.getsampwidth() != 2:
+                raise ValueError(f"{path}: need 16-bit WAV (ffmpeg -i in.ogg -c:a pcm_s16le out.wav)")
+            rate, channels = fh.getframerate(), fh.getnchannels()
+            sig = np.frombuffer(fh.readframes(fh.getnframes()), np.int16).reshape(-1, channels).mean(axis=1)
+        if clip:
+            sig = sig[int(clip[0] * rate):int(clip[1] * rate)]
+        if rate != SR:
+            sig = np.interp(np.arange(int(len(sig) * SR / rate)) / SR, np.arange(len(sig)) / rate, sig)
+        t = np.arange(len(sig)) / SR
+        self.add(start, sig / max(1e-9, np.abs(sig).max()) * self.fade(t, 0.02, 0.15), vol)
 
     def save(self, path, peak=0.85):
         out = self.out * peak / max(1e-9, np.max(np.abs(self.out)))
