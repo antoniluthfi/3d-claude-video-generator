@@ -74,7 +74,7 @@ Your narration voice, the font and anything you add yourself keep their own term
 
 ```
 SKILL.md       the workflow Claude follows
-references/    sources, script pattern, style brief, checklist of known mistakes
+references/    sources, script pattern, style brief (with the weather and time settings), checklist of known mistakes
 scripts/       rendering, assembly, narration, sound, and ready-made scene pieces
 examples/      the smallest working project
 ```

@@ -26,6 +26,29 @@ State which one each direction is; it decides how much modelling the video needs
 
 Mixing a toy object into a semi-realistic set stands out, so check them side by side in the test shot.
 
+## Weather and time (the finishing look)
+
+shotkit puts scripts/cinematic.py on every shot. Decide weather and time for each shot together with the script, show them in the storyboard's shot table, and set them in project.json, per video and/or per shot (the shot wins):
+
+```json
+{"time": "day", "shots": [{"id": "7", "start": 20.8, "end": 24.5, "time": "dusk", "weather": "rain"},
+                          {"id": "8", "start": 24.5, "end": 27.3, "indoor": true}]}
+```
+
+| Key | Values | What it adds |
+|---|---|---|
+| (always) | | colour grade, bloom, light wear on still surfaces |
+| "time" | "day" (default), "dusk", "night" | dusk and night: a soft sheen on dry ground, warmer grade |
+| "weather" | "clear" (default), "rain", "fog" | rain: puddles, falling rain, haze, darker sky. fog: haze only |
+| "indoor" | true | rooms, cockpits, cabins: no rain, puddles or haze |
+| "cinematic" | false | leaves the shot as built: diagrams, maps, flat explainers, phone screens |
+
+- A clear day gets no haze, rain or wet ground.
+- Add rain only when the story or mood calls for it, and ask when unsure. It changes what the video says about the scene: nobody's claim or joke may depend on a dry day.
+- Do not put "rain" at the top of a video that also has space, map or indoor shots; set it on the shots that need it.
+- Lamps only throw visible shafts in rain or fog, and only if the shot has its own lights.
+- Rain or fog roughly doubles render time per frame (measured: about 1.5-2 s dry, 3.3-4.5 s with rain and haze, on integrated graphics). The draft has no mirror reflections, so judge wet ground from stills.
+
 ## Real places
 
 When a video shows Earth, a globe or a map, use real geography (recognisable continents, with Indonesia or Asia facing the camera for an Indonesian audience), not invented noise-generated land. Use scripts/earth.py, which wraps NASA Blue Marble (public domain) on a ball or cube; its docstring has the download address. Ask the user before downloading it, unless the project can copy it from an earlier one they approved.
