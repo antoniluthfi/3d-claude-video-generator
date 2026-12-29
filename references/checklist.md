@@ -45,6 +45,7 @@ Each item below is something a viewer or the user actually caught, or a bug that
 - Look closely at feet, hands and neck on a large still, at more than one moment of the animation: in the Quaternius rig the shoes are not parented to the legs and were left behind (the user caught it). characters.py carries them along; check any new model or pose the same way.
 - A crowd of only adult men gets noticed. Mix in women, children and elders (characters.py), recolor clothes so copies do not read as one person, and match skin tones deliberately.
 - A new model pack may use other units, bone names or odd idle clips: render it next to an existing figure, standing, walking and posed, before using it.
+- Check size against the surroundings before rendering: put a figure next to a house or tree in one still. A 115 m neighbour among 12 m houses got through every earlier check and read as a giant. To show people from far away, keep them near house size, make them many (characters.Crowd) and zoom in.
 - Big enough to read: a face or a gesture needs the figure to fill roughly a fifth of the frame height at the moment it matters.
 - First-person arms still come from viewer_arms.py; match the sleeve colour to the character seen from outside.
 

@@ -19,6 +19,8 @@ pose: use seat(). Faces cannot emote; show feelings with the body (head drops, a
     for f, pose in zip(shot.frames, poses):                 # sample everything first, then key
         who.set_pose(pose); who.turn("Head", 0.4 * sad, (1, 0, 0)); who.key(f)
 
+For many people at once use Crowd (bottom of this file).
+
 All positions given to move/point/reach are in the character's own space before `height` scaling: about
 1.85 tall, facing -Y, its left towards +X. Packs with other file units are converted to this.
 
@@ -33,6 +35,7 @@ There is no child or elderly model: make them from the adults, so the style stay
 The cane does not move: use it on standing figures, or animate it yourself for a walk.
 """
 import math
+import random
 
 import bpy
 from mathutils import Matrix, Vector
@@ -293,13 +296,16 @@ def glasses(c, forward=None, up=None, gap=0.042):
     holder.matrix_world = world
 
 
-def cane(c, side="R"):
-    """A walking stick from the hand to the floor. Call after ground(c); pose once, it does not animate."""
+def cane(c, side="R", floor=None):
+    """A walking stick from the hand to the floor. Call after ground(c); pose once, it does not animate.
+    floor: world height of the ground, when the figure does not stand at its parent's origin."""
     hand = _world(c, f"Wrist.{side}" if f"Wrist.{side}" in c.arm.pose.bones else f"Palm.{side}")
     k = c.root.matrix_world.to_scale()[0] * c.unit
     ahead = (c.root.matrix_world.to_quaternion() @ Vector((0, -1, 0))).normalized()
     top = hand + ahead * 0.05 * k + Vector((0, 0, -0.05 * k))
-    foot = Vector((top.x, top.y, c.root.parent.matrix_world.translation.z if c.root.parent else 0.0)) + ahead * 0.14 * k
+    if floor is None:
+        floor = c.root.parent.matrix_world.translation.z if c.root.parent else 0.0
+    foot = Vector((top.x, top.y, floor)) + ahead * 0.14 * k
     stick = top - foot
     _solid(bpy.ops.mesh.primitive_cylinder_add, c.root, (0.12, 0.05, 0.015), radius=0.016 * k, depth=stick.length,
            location=(top + foot) / 2, rotation=stick.to_track_quat("Z", "Y").to_euler())
@@ -316,7 +322,117 @@ def bend(c, stoop=0.32):
         c.turn(bone, stoop * share, (1, 0, 0))
 
 
+def wave_arm(c, t, lowered=0.0):
+    """Raise the right arm and wave it, for models with no "Wave" (the women). lowered 0..1 lets it drop.
+    Call after set_pose and relax."""
+    wrist = "Wrist.R" if "Wrist.R" in c.arm.pose.bones else "Palm.R"
+    elbow = Vector((-0.85, -0.15, 0.35)).lerp(Vector((-0.2, 0.0, -1.0)), lowered)
+    hand = Vector((0.45 * math.sin(9 * t) - 0.2, -0.15, 1.0)).lerp(Vector((-0.1, 0.0, -1.0)), lowered)
+    c.point("UpperArm.R", "LowerArm.R", elbow)
+    c.point("LowerArm.R", wrist, hand)
+
+
 def relax(c):
     """The women's Idle holds the right arm out: copy the left arm's place. Call after set_pose."""
     x, y, z = c.pos("Palm.L")
     c.reach_hand("R", (-x, y, z), (-0.8, 0.4, 1.0))
+
+SHIRTS = ["D9577E", "E8A33D", "3E8E7E", "C8453A", "5B7FD1", "EDE6D6", "7A55A8", "6FA04A"]
+
+
+def _ease(u):
+    u = max(0.0, min(1.0, u))
+    return u * u * (3 - 2 * u)
+
+
+class Crowd:
+    """Many figures that wave, then give up one after another, each at its own pace.
+
+        crowd = characters.Crowd({"man": path, "man2": path, "woman": path},
+                                 [("man", -4, 0), ("woman", -2, 1), ("kid", 0, -1), ("elder", 2, 1)],
+                                 parent=ground_object, height=1.75, facing=-math.pi / 2, floor=lambda x, y: 0.0)
+        crowd.give_up(2.0, 2.8)                 # arms drop between these times; omit to wave all along
+        crowd.hopeful(crowd.people[2])          # one who never stops
+        for fr in shot.frames:
+            crowd.key(fr, shot.seconds(fr) - shot.start)
+
+    Kinds: man, man2, woman, kid (from man2), elder (from woman); a missing "man2" falls back to "man",
+    a missing "woman" to "man". height is an adult's. parent must be unrotated and unscaled.
+    Make the crowd before keying anything else: sampling the animations moves the scene's current frame.
+    """
+
+    SIZES = {"man": 1.0, "man2": 0.96, "woman": 0.94, "kid": 0.67, "elder": 0.86}
+
+    def __init__(self, models, places, height=1.75, parent=None, facing=0.0, floor=lambda x, y: 0.0,
+                 glow=0.4, skin="BA9C79", shirts=SHIRTS, seed=1):
+        rng = random.Random(seed)
+        self.people, self.cycles = [], {}
+        for i, (kind, x, y) in enumerate(places):
+            model = {"man": "man", "man2": "man2", "woman": "woman", "kid": "man2", "elder": "woman"}[kind]
+            if model not in models:
+                model = "man"
+            who = Character(models[model], height * self.SIZES[kind], glow=glow)
+            waves = "Wave" in who.actions
+            if model not in self.cycles:  # sample everything before anything is keyed
+                cycle = {}
+                for action in ("Idle", "Wave") if waves else ("Idle",):
+                    first, last = who.actions[action].frame_range
+                    cycle[action] = [who.sample(action, n / 24) for n in range(int(last - first))]
+                self.cycles[model] = cycle
+            names = {slot.material.name.split(".")[0] for o in who.root.children_recursive if o.type == "MESH"
+                     for slot in o.material_slots}
+            colours = {}
+            if skin:
+                colours.update(Skin=skin, Skin_Darker=skin)
+            for part in ("Shirt", "Purple", "LightBlue"):  # the top garment of the three packs
+                if part in names:
+                    colours[part] = shirts[(i * 3 + rng.randrange(2)) % len(shirts)]
+                    break
+            recolor(who, colours)
+            if kind == "elder":
+                grey(who)
+            person = {"who": who, "kind": kind, "model": model, "waves": waves, "phase": rng.randrange(200),
+                      "speed": rng.uniform(0.85, 1.2), "down": None}
+            self._pose(person, 0.0)
+            ground(who)  # feet on z = 0 while still unparented
+            who.root.parent = parent
+            who.root.location = (x, y, who.root.location.z + floor(x, y))
+            who.root.rotation_euler = (0, 0, facing + rng.uniform(-0.18, 0.18))
+            _update()
+            if kind == "elder":
+                cane(who, "L", floor=(parent.matrix_world.translation.z if parent else 0.0) + floor(x, y))
+            self.people.append(person)
+
+    def give_up(self, first, last, seed=2):
+        """Each figure lowers its arm and hangs its head at a time between first and last (seconds)."""
+        rng = random.Random(seed)
+        for person in self.people:
+            person["down"] = rng.uniform(first, last)
+
+    def hopeful(self, person):
+        person["down"] = None
+
+    def _pose(self, person, t):
+        who, kind = person["who"], person["kind"]
+        cycle = self.cycles[person["model"]]
+        frame = int(t * 24 * person["speed"]) + person["phase"]
+        idle = cycle["Idle"][frame % len(cycle["Idle"])]
+        sad = 0.0 if person["down"] is None else _ease((t - person["down"]) / 0.35)
+        if person["waves"]:
+            who.set_pose(cycle["Wave"][frame % len(cycle["Wave"])], idle, sad)
+        else:
+            who.set_pose(idle)
+            relax(who)
+            if sad < 1:
+                wave_arm(who, t * person["speed"] + person["phase"], sad)
+        if kind == "kid":
+            child(who)
+        if kind == "elder":
+            bend(who, 0.45)
+        for bone in ("Neck", "Head"):
+            who.turn(bone, 0.6 * sad, (1, 0, 0))
+
+    def key(self, frame, t):
+        for person in self.people:
+            self._pose(person, t)
+            person["who"].key(frame)

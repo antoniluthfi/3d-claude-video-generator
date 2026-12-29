@@ -3,7 +3,7 @@
 python render.py <project>                      every shot in project.json, full
 python render.py <project> 4 7                  only these shots
 python render.py <project> --draft [ids]        fast low-resolution preview into draft/frames
-python render.py <project> --stills 4:12.5 7:19.6,22.3   check frames by time + contact sheet
+python render.py <project> --stills 4:12.5 7:19.6,22.3   check frames by time (seconds of the video) + contact sheet
 
 project.json shots: {"id": "4", "start": 11.4, "end": 13.6, "interior": true, "script": "shots.py"}
 """
@@ -41,6 +41,14 @@ def blend(sid, extra):
 
 
 if rest[:1] == ["--stills"]:
+    for spec in rest[1:]:  # times count from the start of the video; a wrong one renders a frozen frame
+        sid, _, times = spec.partition(":")
+        if sid not in shots or not times:
+            sys.exit(f"--stills {spec}: write id:time[,time] with an id from project.json ({', '.join(shots)})")
+        a, b = shots[sid]["start"], shots[sid]["end"]
+        bad = [t for t in times.split(",") if not a <= float(t) < b]
+        if bad:
+            sys.exit(f"--stills {spec}: shot {sid} runs from {a} to {b} s of the video, not {', '.join(bad)}")
     stills = os.path.join(project, "stills")
     shutil.rmtree(stills, ignore_errors=True)
     for spec in rest[1:]:
