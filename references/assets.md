@@ -1,0 +1,57 @@
+# Semi-realistic asset library and style rules
+
+Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
+
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+
+## Approved assets
+
+| Need | Use |
+|---|---|
+| wolf, bear, lynx that stand, walk, run, look | `creatures.Animal(kind, size, seed)` |
+| car, taxi, abandoned wreck | `car.car(loc, rz, colour, taxi=, wreck=, lights=)` |
+| tree, grass, meadow (all can grow by scaling the returned root) | `flora.tree`, `flora.grass`, `flora.meadow` |
+| street with houses, ageing from lived in to overgrown | `street.Street(lit=)`, then `.age(u, frame)` |
+| crumbling concrete blocks | `ruins.ruin(x, y, w, h, rng)`, then `city.flush()` |
+| nuclear plant with a dome that melts through | `ruins.PowerStation()`, then `.key(frame, t, heat)` |
+| scooter with rider, small mammal, birds | `fauna.py` |
+| rock, mountain, sky, soil, pine, palm, ferns, smoke, meteor | `realism.py` |
+| flood wave | `water.Flood` |
+| surfaces that get dirty and mossy, boxes, lathes, lamps, text | `parts.py` |
+
+`city.py` and `characters.py` are simpler in style: `city.tree`, `city.motorbike` and `city.person` are for far away or toy-like videos. In semi-realistic shots use `flora.tree`, `car.car` and `fauna.bike`.
+
+A new animal of a similar build is a new entry in `creatures.KINDS` plus its colours in `_colour`, not a new module.
+
+## Style rules
+
+1. **One continuous form.** Bodies are lofts fused into one mesh, never balls and capsules pushed into each other.
+2. **No perfect surface.** Colour varies between two related tones (`realism.mottled`, `parts.aging`), with a fine bump. `parts.flat` is only for glass, lamps, ink, rubber and tiny parts.
+3. **Muted colour.** Natural things use low saturation. One strong accent per shot at most (the red scooter, the yellow taxi).
+4. **Real size in metres**: car 4.4 m long, door 2.1 m, wolf 0.65 m at the shoulder, storey 3 m. Put it next to an approved asset to check.
+5. **Three levels of detail**: silhouette, parts (frames, seams, pipes, handles), surface (wear, blades, fur). Something that fills more than a third of the frame needs all three.
+6. **No bare edges.** Ground reaches past the frame, buildings have something behind them, plants hide where things meet the ground.
+7. **Many small parts for soft things.** Foliage, grass and fur are thousands of thin pieces with rounded shading, not textured balls or flat cards.
+8. **Light**: a warm low sun plus a weak cool fill without shadow, `shot.interior = True` for raytracing and filmic colour.
+
+## Adding a new asset
+
+1. Check the table; adapt an approved asset if one is close.
+2. If not, model it in the project and render an asset sheet, a small folder in the project with its own project.json (`"script": "../lookbook_new.py"`):
+
+   ```python
+   shot.interior = True
+   lookbook.stage()                         # the same light as the catalogue
+   car.car((2.5, 3, 0), 0.6)                # an approved neighbour, for size and finish
+   my_new_thing((0, 0, 0))
+   ```
+
+3. Compare the still with `references/catalogue.jpg` against the eight rules. For animals look at the face, feet and joints up close, standing and moving. Fix it here, not in the shot.
+4. Show the user the sheet when an asset is central to the story.
+5. After the user approves the finished video, offer to move the new asset into scripts/, add it to examples/catalogue and this table, and render a new catalogue.jpg.
+
+## Known limits
+
+- The animals' faces are stylised, and ears and muzzle look simple when they fill the frame: keep them at mid distance.
+- `Street` builds thousands of objects: the first frame takes long, later ones are normal.
+- `PowerStation` and `Street` are built round the origin. To use one beside another set, parent its parentless objects to an empty and move that.

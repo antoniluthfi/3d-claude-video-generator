@@ -15,6 +15,9 @@ Each item below is something a viewer or the user actually caught, or a bug that
 ## Water, fire, smoke and other natural effects
 - Never a flat coloured block that moves. Give it a moving surface, a visible leading edge (foam, sparks), pieces that react (floating debris, spray) and something it affects (a house going under). Water: scripts/water.py.
 
+## Style consistency
+- New assets that look different from the agreed style were the most repeated reason for revision rounds. Compare each with references/catalogue.jpg (rules in references/assets.md) before building shots with it.
+
 ## Attached parts
 - Nothing floats or interpenetrates visibly: flaps, doors, wheels, handles, shoulder patches. Look from the shot's own camera and closely.
 - A panel on a swept or slanted edge must rotate about **that edge** (rotate in the panel's own frame), not about a world axis, or one end lifts and the other drops. Overlap slightly into the parent so no gap shows.

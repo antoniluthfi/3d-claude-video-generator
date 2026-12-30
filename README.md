@@ -11,7 +11,8 @@ effects. Everything is built from Python, so no 3D modelling experience is neede
 
 - Good: vehicles, rooms, machines, landscapes, planet-scale ideas, first-person hands, low-poly game-style people.
 - Weak: photorealism, facial expressions, realistic humans.
-- Every new topic needs new models and animation. The skill reuses the workflow and tools, not finished scenes.
+- Every new topic needs new models and animation. The skill reuses the workflow, the tools and a small library of
+  matching assets (animals, cars, plants, a street, ruins), not finished scenes.
 
 ## Requirements
 
@@ -59,6 +60,8 @@ python scripts/assemble.py examples/hello --draft                          # exa
 
 With `--audio`, caption timings are estimated from the pauses in your recording, so expect small drifts.
 
+![Ready-made assets](references/catalogue.jpg)
+
 ## Assets that are not included
 
 Nothing third-party is stored in this repository. When a video needs them, the skill asks you before downloading:
@@ -74,9 +77,9 @@ Your narration voice, the font and anything you add yourself keep their own term
 
 ```
 SKILL.md       the workflow Claude follows
-references/    sources, script pattern, style brief (with the weather and time settings), checklist of known mistakes
+references/    sources, script pattern, style brief (with the weather and time settings), asset library and style rules, checklist of known mistakes
 scripts/       rendering, assembly, narration, sound, and ready-made scene pieces
-examples/      the smallest working project
+examples/      the smallest working project, and a catalogue of the ready-made assets
 ```
 
 ## Licence

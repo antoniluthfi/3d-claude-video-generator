@@ -1,0 +1,42 @@
+{
+ "fps": 30,
+ "end": 7.0,
+ "shots": [
+  {
+   "id": "animals",
+   "start": 0.0,
+   "end": 1.0
+  },
+  {
+   "id": "cars",
+   "start": 1.0,
+   "end": 2.0
+  },
+  {
+   "id": "plants",
+   "start": 2.0,
+   "end": 3.0
+  },
+  {
+   "id": "small",
+   "start": 3.0,
+   "end": 4.0
+  },
+  {
+   "id": "street",
+   "start": 4.0,
+   "end": 5.0
+  },
+  {
+   "id": "ruins",
+   "start": 5.0,
+   "end": 6.0
+  },
+  {
+   "id": "reactor",
+   "start": 6.0,
+   "end": 7.0,
+   "time": "dusk"
+  }
+ ]
+}
