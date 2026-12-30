@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "end": 7.0,
+ "end": 11.0,
  "shots": [
   {
    "id": "animals",
@@ -37,6 +37,26 @@
    "start": 6.0,
    "end": 7.0,
    "time": "dusk"
+  },
+  {
+   "id": "engine",
+   "start": 7.0,
+   "end": 8.0
+  },
+  {
+   "id": "airfield",
+   "start": 8.0,
+   "end": 9.0
+  },
+  {
+   "id": "touchdown",
+   "start": 9.0,
+   "end": 10.0
+  },
+  {
+   "id": "cumulus",
+   "start": 10.0,
+   "end": 11.0
   }
  ]
 }

@@ -2,7 +2,7 @@
 
 Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
 
-Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
 
 ## Approved assets
 
@@ -16,6 +16,11 @@ Look at `references/catalogue.jpg` before modelling. It shows the approved set (
 | nuclear plant with a dome that melts through | `ruins.PowerStation()`, then `.key(frame, t, heat)` |
 | scooter with rider, small mammal, birds | `fauna.py` |
 | rock, mountain, sky, soil, pine, palm, ferns, smoke, meteor | `realism.py` |
+| airport with terminal, tower, vehicles, trees and town, from the air or the ground | `airport.airport(aerial=, finish=, height=, aircraft=)`, `airport.turf` |
+| fire engine with flashing lamps and turning wheels | `firetruck.fire_truck(loc, rz, text=)` |
+| running firefighters, far away only | `firetruck.crew(paths, shot)` |
+| clouds beside or below the camera, tyre smoke, dust | `clouds.cumulus(places)`, `clouds.puff_material(alpha)` |
+| hundreds of trees in the distance | `flora.far_tree(x, y, z, h, rng)` |
 | flood wave | `water.Flood` |
 | surfaces that get dirty and mossy, boxes, lathes, lamps, text | `parts.py` |
 
@@ -52,6 +57,9 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 
 ## Known limits
 
+- `firetruck.crew` are recoloured game characters: the helmet is yellow hair and one model wears shorts. Use them from about 40 m away.
+- `airport` brings no aircraft (pass your own with `aircraft=`) and no ground beyond the lawn. Use `aerial=True` from the air, or the painted lines flicker.
+- `clouds`: touching or near clouds show their balls, and a strong sun burns them out (lower `white` and `glow`).
 - The animals' faces are stylised, and ears and muzzle look simple when they fill the frame: keep them at mid distance.
 - `Street` builds thousands of objects: the first frame takes long, later ones are normal.
 - `PowerStation` and `Street` are built round the origin. To use one beside another set, parent its parentless objects to an empty and move that.

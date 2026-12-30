@@ -104,6 +104,27 @@ def tree(x, y, h, rng, kinds=5):
     return root
 
 
+_far = {}
+
+
+def far_tree(x, y, z, h, rng, parent=None):
+    """The same tree with a ninth of the leaves, each larger: hundreds of them stay cheap from 100 m away."""
+    k = rng.randrange(5)
+    if k not in _far:
+        bark, crown = _tree_proto(k)
+        verts, faces = [], []
+        for f in list(crown.polygons)[::9]:
+            c, n = V(f.center), len(verts)
+            verts += [c + (crown.vertices[i].co - c) * 3.0 for i in f.vertices]
+            faces.append(tuple(range(n, n + len(f.vertices))))
+        mid = sum(verts, V()) / len(verts)
+        normals = [((v - mid).normalized() + V((0, 0, 0.35))).normalized() for v in verts]
+        _far[k] = bark, _leafmesh("farcrown", verts, faces, normals, _proto["leaf"])
+    turn = rng.uniform(0, TAU)
+    for me in _far[k]:
+        R._link("fartree", me, parent, (x, y, z), (0, 0, turn), (h * rng.uniform(1.0, 1.35), h * rng.uniform(1.0, 1.35), h))
+
+
 def _grass_proto(seed, tall):
     rng = random.Random(seed + 40)
     if "grass" not in _proto:

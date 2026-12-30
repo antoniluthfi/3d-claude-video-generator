@@ -1,6 +1,7 @@
 """The approved semi-realistic assets under one light. Compare every new asset with these pictures.
 
-    python scripts/render.py examples/catalogue --stills animals:0.3 cars:1.3 plants:2.3 small:3.3 street:4.0,4.95 ruins:5.3 reactor:6.0,6.9
+    python scripts/render.py examples/catalogue --stills animals:0.3 cars:1.3 plants:2.3 small:3.3 street:4.0,4.95 ruins:5.3 reactor:6.0,6.9 \\
+        engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3
 """
 import math
 import os
@@ -8,10 +9,14 @@ import random
 import sys
 
 sys.path.insert(0, os.environ["SKILL_SCRIPTS"])  # set by render.py
+import bpy  # noqa: E402
 import shotkit as kit  # noqa: E402
+import airport  # noqa: E402
 import car  # noqa: E402
 import city  # noqa: E402
+import clouds  # noqa: E402
 import fauna  # noqa: E402
+import firetruck  # noqa: E402
 import flora  # noqa: E402
 import lookbook  # noqa: E402
 import realism as R  # noqa: E402
@@ -104,4 +109,65 @@ def reactor(shot):
     camera(shot, lambda fr, t, k: ((4, -20, 2.6), (0.3, 9, 8.2), 31))
 
 
-kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor})
+def engine(shot):
+    """Fire engine next to a car for size."""
+    shot.interior = True
+    lookbook.stage()
+    truck, flash, wheels = firetruck.fire_truck((0.3, 4.5, 0), math.radians(-38))
+    car.car((-1.2, -1.6, 0), math.radians(-35), "3B5E86")
+    for fr, t, k in times(shot):
+        flash(fr, t)
+    camera(shot, lambda fr, t, k: ((1.5, -20, 3.8), (0.2, 2, 1.5), 41))
+
+
+def daylight():
+    R.sky("3F78B8", "C9D8E2", 0.6)
+    sun(3.2, (1, .92, .8), 48, 28)
+
+
+def land():
+    """Dry land round the lawn."""
+    R._link("land", R._mesh("land", [(-9e3, -9e3, -2), (9e3, -9e3, -2), (9e3, 9e3, -2), (-9e3, 9e3, -2)], [(0, 1, 2, 3)],
+                            R.mottled("land", (.10, .085, .035), (.33, .23, .12), 0.012, bump=0)))
+
+
+def airfield(shot):
+    daylight()
+    land()
+    airport.airport(aerial=True, height=lambda x, y: -2)
+    camera(shot, lambda fr, t, k: ((-160, -150, 190), (560, 60, 0), 34))
+
+
+def touchdown(shot):
+    """The runway from the ground: worn paving, real grass, a burst of tyre smoke."""
+    daylight()
+    land()
+    airport.airport(height=lambda x, y: -2, town=(1,))
+    airport.turf(92, 125, -45, -30.2)
+    truck, flash, wheels = firetruck.fire_truck((150, -6, 0), math.radians(205))
+    smoke = clouds.puff_material(0.26, 0.5, 0.1)
+    rng = random.Random(5)
+    ball = None
+    for i in range(70):
+        s = rng.uniform(0.4, 1.3)
+        if not ball:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
+            ball = bpy.context.object
+            ball.data.materials.append(smoke)
+            ball.data.shade_smooth()
+        o = R._link("puff", ball.data, None, (157 + rng.uniform(-1, 11), -3 + rng.uniform(-2.5, 2.5), s * 0.7), (0, 0, i), (s * 1.2, s, s * .8))
+    for fr, t, k in times(shot):
+        flash(fr, t)
+    camera(shot, lambda fr, t, k: ((118, -36, 1.9), (150, -7, 2.6), 46))
+
+
+def cumulus(shot):
+    daylight()
+    land()
+    rng = random.Random(3)
+    clouds.cumulus([(rng.uniform(-260, 260), 120 + i * 95, 180 + rng.uniform(0, 60), rng.uniform(30, 60)) for i in range(9)], white=0.5, glow=0.08)
+    camera(shot, lambda fr, t, k: ((0, -160, 330), (0, 300, 190), 34))
+
+
+kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor,
+         "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus})
