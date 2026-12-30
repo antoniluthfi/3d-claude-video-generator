@@ -12,6 +12,9 @@ Each item below is something a viewer or the user actually caught, or a bug that
 - Every shot changes while it plays (action, reveal, pull-back, reaction), not only camera shake. A side view of a climb and a view over a ridge both looked frozen until wheels turned, stones rolled, the camera pulled back and the scene was uncovered.
 - Neighbouring shots differ in framing. Three riding shots in a row from the same seat, with only colour and a number changing, feel like one long shot: cut to an outside view or a different angle.
 
+- Falls, stops and impacts have a before and an after (references/motion.md), and the camera reacts to them.
+- With "motion_blur" on: no streaks from objects that jump back to the start of a loop.
+
 ## Water, fire, smoke and other natural effects
 - Never a flat coloured block that moves. Give it a moving surface, a visible leading edge (foam, sparks), pieces that react (floating debris, spray) and something it affects (a house going under). Water: scripts/water.py.
 

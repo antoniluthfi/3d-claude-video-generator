@@ -23,6 +23,7 @@ from mathutils import Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cinematic  # noqa: E402
+import motion  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -129,6 +130,7 @@ def run(builders):
         scene.eevee.use_raytracing = False
         first = shot.frames[0] + (shot.frames[0] - 1) % 2  # odd frames across all shots
         scene.frame_start, scene.frame_step = first, 2
+    motion.blur(0 if draft else spec.get("motion_blur", cfg.get("motion_blur", 0)))
     look = cinematic.settings(cfg, spec)
     if look:
         cinematic.apply(look, list(shot.frames), shot.fps, draft)
