@@ -21,7 +21,8 @@ About 160-190 words for 55-65 s after pauses are trimmed and tempo is 1.2x. Meas
 
 "What moves" is the action or change inside the shot: something happens, is revealed, breaks, arrives or reacts, or the camera travels far enough to show something new. A vehicle shaking on a road does not count. The climax shots need it most; a still view there reads as a slideshow.
 
-Captions follow the narration automatically (up to 3 words, Impact, white with black outline, 60% height).
+Captions follow the narration automatically (up to 3 words, Impact, white with black outline, 60% height); the word being spoken turns yellow and pops.
+Big numbers count up in 0.75 s: start the overlay so that it reaches its value as the number is spoken, and keep it at least 1.5 s.
 
 ## Keep the caption band free
 Captions sit at 60-65% of the height and are drawn over whatever is there. Frame boards, phone messages, notifications, in-scene text and the key action above or below that band. Where a shot cannot, move the captions for that stretch with project.json "caption_moves" (assemble.py). The lower part of a full-height phone screen also falls in the area apps cover, so put the message that matters in its upper half.

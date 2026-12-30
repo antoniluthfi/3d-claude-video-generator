@@ -2,7 +2,7 @@
 
 A [Claude Code](https://claude.com/claude-code) skill that turns a "what if" topic into a vertical 3D short
 (720x1280, 30 fps, about a minute): script, storyboard, narration, Blender shots, captions, music and sound
-effects. Everything is built from Python, so no 3D modelling experience is needed.
+effects. Everything is built from code, so no 3D modelling experience is needed.
 
 > Ringkasan: skill untuk membuat video 3D vertikal bertema "bagaimana jika" dengan Claude Code dan Blender.
 > Narasi bisa memakai ElevenLabs atau rekaman suaramu sendiri.
@@ -21,6 +21,7 @@ effects. Everything is built from Python, so no 3D modelling experience is neede
 | Claude Code | or another agent that reads `SKILL.md` skills (only Claude Code has been tried) |
 | Blender 4.5 LTS | 5.x is not supported yet |
 | ffmpeg | on PATH, or set `FFMPEG` |
+| Rust + fframes | animated captions; optional, plain ffmpeg text is used without it. Windows also needs MSVC build tools, LLVM and an [FFmpeg 9 shared build](https://github.com/BtbN/FFmpeg-Builds/releases) in `C:\tools` or `D:\tools`. Run `python scripts/overlay.py` to compile it |
 | Python 3 + numpy | `pip install -r requirements.txt` |
 | Narration | ElevenLabs API key (paid per use), **or** your own recording |
 
@@ -79,6 +80,7 @@ Your narration voice, the font and anything you add yourself keep their own term
 SKILL.md       the workflow Claude follows
 references/    sources, script pattern, style brief (with the weather and time settings), asset library and style rules, checklist of known mistakes
 scripts/       rendering, assembly, narration, sound, and ready-made scene pieces
+overlay/       the fframes (Rust) program that draws animated captions and big numbers
 examples/      the smallest working project, and a catalogue of the ready-made assets
 ```
 

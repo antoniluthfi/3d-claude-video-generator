@@ -67,3 +67,8 @@ if __name__ == "__main__":
             print(f"{label:8} {get()}")
         except SystemExit as missing:
             print(f"{label:8} MISSING: {missing}")
+    import overlay
+    try:
+        print(f"fframes  {overlay.program()[0]}")
+    except overlay.Unavailable as missing:
+        print(f"fframes  MISSING, plain captions will be used: {missing}")

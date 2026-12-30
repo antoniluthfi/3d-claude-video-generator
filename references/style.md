@@ -5,7 +5,7 @@ Offer 2-3 directions that differ in mood, not just colour, recommend one, and wa
 - **Mood** in one phrase, and why it suits the topic.
 - **Rendering look**: e.g. clean toy-like, natural daylight, night with hard practical lights, underwater haze.
 - **Palette**: 3-4 hex colours, each with its job (main object, environment, danger, highlight).
-- **Text**: caption font (a file that exists on this machine, checked before offering it), caption colour, highlight colour for big numbers.
+- **Text**: caption font (a file that exists on this machine, checked before offering it), caption colour, highlight colour for big numbers and for the word being spoken.
 - **Sound**: music feel and two signature effects.
 
 Record the choice in project.json; assemble.py reads it. Leave "font" out to get Impact or the closest bold font on that machine, or give a path to a .ttf:
@@ -14,6 +14,8 @@ Record the choice in project.json; assemble.py reads it. Leave "font" out to get
 "style": {"caption_size": 52, "caption_y": 0.6,
           "caption_color": "white", "highlight": "0xFFD21E"}
 ```
+
+Optional: "caption_active" gives the spoken word its own colour; "renderer": "ffmpeg" switches to plain text without animation.
 
 Use the palette and look in shots.py. The default that worked for the first video: clean stylised daylight, white Impact captions with black outline, yellow big numbers.
 

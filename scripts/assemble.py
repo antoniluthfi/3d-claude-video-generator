@@ -8,9 +8,11 @@ python assemble.py <project> --audio-only   remix sound only, keeping the existi
 
 Uses audio/narration_final.wav, audio/words_final.json and, if present, audio/music.wav and
 audio/sfx.wav. project.json: "end" (s), "music_volume" (0.42), "sfx_volume" (0.75),
-"style": {"font", "caption_size", "caption_color", "caption_y", "highlight"} (all optional),
+"style": {"font", "caption_size", "caption_color", "caption_active", "caption_y", "highlight", "renderer"} (all optional),
+    "renderer": "fframes" (default, animated text, see overlay.py) or "ffmpeg" (plain text),
 "name" (file name of the video, default the project folder name),
 "overlays": [{"text": "100", "start": 48.3, "end": 49.3, "size": 210, "color": "0xFFD21E", "y": 0.27}]
+    a single number counts up and what follows it goes underneath; "count": false / "stack": false turn that off
 "caption_moves": [{"start": 36.5, "end": 42.6, "y": 0.63}] moves captions while something else needs their place
 """
 import json
@@ -26,6 +28,7 @@ draft = "--draft" in sys.argv
 if audio_only and draft:
     sys.exit("use either --draft or --audio-only")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import overlay  # noqa: E402
 import tools  # noqa: E402
 
 with open(os.path.join(project, "project.json"), encoding="utf-8") as fh:
@@ -95,7 +98,7 @@ if audio_only:
     inputs += ["-i", old]
     picture = ["-map", "0:v", "-c:v", "copy"]
 else:
-    step = 2 if draft else 1
+    step = 2 if draft else 1  # a draft has every second frame
     source = os.path.join(project, "draft" if draft else "", "frames")
     wanted = range(1, round(end * fps) + 1, step)
     missing = [n for n in wanted if not os.path.exists(os.path.join(source, f"{n:04d}.png"))]
@@ -105,9 +108,14 @@ else:
         for i, n in enumerate(wanted, 1):
             shutil.copy(os.path.join(source, f"{n:04d}.png"), os.path.join(tmp, f"{i:04d}.png"))
         source = tmp
-    inputs += ["-framerate", str(fps / step), "-i", os.path.join(source, "%04d.png")]
-    graph.append("[0:v]" + ",".join(draw) + "[v]")
-    picture = ["-map", "[v]", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p"]
+    animated = overlay.render(cfg, chunks, source, fps / step, end, tools.font(style.get("font")), ffmpeg, tmp, draft, guides)
+    if animated:
+        inputs += ["-i", animated]
+        picture = ["-map", "0:v", "-c:v", "copy"]
+    else:  # plain text drawn by ffmpeg
+        inputs += ["-framerate", str(fps / step), "-i", os.path.join(source, "%04d.png")]
+        graph.append("[0:v]" + ",".join(draw) + "[v]")
+        picture = ["-map", "[v]", "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p"]
 
 inputs += ["-i", os.path.join(audio, "narration_final.wav")]
 music, sfx = os.path.join(audio, "music.wav"), os.path.join(audio, "sfx.wav")

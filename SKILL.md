@@ -5,7 +5,7 @@ description: Produce vertical 3D "what if" short videos (TikTok/Reels/Shorts) wi
 
 # 3D "what if" short videos
 
-Turns a topic into a 9:16 video (720x1280, 30 fps, about 60 s) built entirely from Python: Blender renders the pictures, ffmpeg assembles them. Talk to the user in their language.
+Turns a topic into a 9:16 video (720x1280, 30 fps, about 60 s) built from code: Blender renders the pictures, fframes adds animated captions and big numbers, ffmpeg mixes the sound. Talk to the user in their language.
 
 ## What to promise
 
@@ -18,6 +18,7 @@ Full render on a laptop with integrated graphics: about 25 minutes for a 50 s pl
 Run `python scripts/tools.py` first: it shows which Blender, ffmpeg and font were found. Script paths in this file are relative to this skill's folder.
 
 - Blender 4.5 LTS (the shot scripts use its EEVEE Next engine; 5.x is untested). ffmpeg (ffprobe is not needed: use `ffmpeg -i`).
+- fframes for the text layer (the default): Rust, plus on Windows the MSVC build tools, LLVM and an unpacked FFmpeg 9 `win64-gpl-shared` build in `C:\tools` or `D:\tools` (from https://github.com/BtbN/FFmpeg-Builds/releases). `python scripts/overlay.py` compiles it once (about 2 minutes) and names what is missing. Without it assemble.py prints a WARNING and draws plain, unanimated text with ffmpeg: pass that warning on to the user.
 - Python 3 with numpy (for synth.py) and Pillow (for ui.py).
 - If something is not found, set the `BLENDER` / `FFMPEG` environment variables or `blender` / `ffmpeg` in project.json. Ask the user before installing or downloading anything.
 - Narration: either ElevenLabs (ask the user where their .env is; see .env.example) or the user's own recording (`--audio`). Never print or copy .env contents: commented lines can hold old keys, so do not dump the file even masked. Each ElevenLabs recording spends credits, so record once.
@@ -45,6 +46,8 @@ project.json:
  "shots": [{"id": "1", "start": 0.0, "end": 3.8, "interior": true}],
  "overlays": [{"text": "100", "start": 48.3, "end": 49.3}]}
 ```
+
+Text layer: captions highlight each word as it is spoken. An overlay with one number counts up to it and puts the rest underneath ("±50 JUTA LITER"); ranges and years are not counted. Per overlay, `"count": false` and `"stack": false` turn that off. fframes only draws this 2D layer: better 3D motion still has to come from shots.py. For a chart or map that the overlays cannot express, extend overlay/src/main.rs with a new reusable overlay kind, not with one video's content.
 
 ## Workflow
 

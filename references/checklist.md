@@ -31,6 +31,8 @@ Each item below is something a viewer or the user actually caught, or a bug that
 - The thing the narration names is visible while it is named, not hidden behind the hand.
 - Captions fit the width (long words) and do not cover the action.
 - Watch the finished video at the moments with a board, screen or notifications: captions must not sit on them (project.json "caption_moves").
+- assemble.py printed no "plain ffmpeg captions used" warning.
+- A counting number takes two lines: look at it over its shot, it must not hide what the narration names.
 - Check a `--draft --guides` pass: no caption, big number or key action inside the shaded areas.
 
 ## Blender and ffmpeg
