@@ -6,6 +6,8 @@ then the usual install folders. Run `python tools.py` to see what was found.
 import glob
 import os
 import shutil
+import subprocess
+import sys
 
 BLENDER_PLACES = [
     r"C:\Program Files\Blender Foundation\Blender 4.5\blender.exe",
@@ -24,6 +26,36 @@ FONTS = ["C:/Windows/Fonts/impact.ttf", "/System/Library/Fonts/Supplemental/Impa
          "/Library/Fonts/Impact.ttf", "/usr/share/fonts/truetype/msttcorefonts/Impact.ttf",
          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
          "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf", "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"]
+
+
+# the sound mix, shared by assemble.py and qa.py so that the check measures what gets written
+VOICE_GAIN = 1.1
+MUSIC_VOLUME = 0.42
+DUCK = "sidechaincompress=threshold=0.025:ratio=5:attack=15:release=350"
+
+
+def on_battery():
+    """True when the machine is known to run on battery; False when plugged in or unknown."""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class Power(ctypes.Structure):
+                _fields_ = [("ac", ctypes.c_ubyte), ("flag", ctypes.c_ubyte), ("percent", ctypes.c_ubyte),
+                            ("saver", ctypes.c_ubyte), ("life", ctypes.c_ulong), ("full", ctypes.c_ulong)]
+
+            power = Power()
+            return bool(ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(power))) and power.ac == 0
+        if sys.platform == "darwin":
+            out = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True).stdout
+            return "Battery Power" in out
+        states = []
+        for path in glob.glob("/sys/class/power_supply/A*/online"):
+            with open(path) as fh:
+                states.append(fh.read().strip())
+        return bool(states) and "1" not in states
+    except OSError:
+        return False
 
 
 def find(name, cfg=None):

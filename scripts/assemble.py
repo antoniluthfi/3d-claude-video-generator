@@ -120,7 +120,7 @@ else:
 inputs += ["-i", os.path.join(audio, "narration_final.wav")]
 music, sfx = os.path.join(audio, "music.wav"), os.path.join(audio, "sfx.wav")
 index = 2
-voice = f"[1:a]volume=1.1,apad,atrim=0:{end}"
+voice = f"[1:a]volume={tools.VOICE_GAIN},apad,atrim=0:{end}"
 if os.path.exists(sfx):
     inputs += ["-i", sfx]
     graph.append(f"[{index}:a]volume={cfg.get('sfx_volume', 0.75)}[fx]")
@@ -129,8 +129,8 @@ if os.path.exists(sfx):
 if os.path.exists(music):
     inputs += ["-i", music]
     graph.append(voice + ",asplit=2[voice][key]")
-    graph.append(f"[{index}:a]volume={cfg.get('music_volume', 0.42)}[bed]")
-    graph.append("[bed][key]sidechaincompress=threshold=0.025:ratio=5:attack=15:release=350[duck]")
+    graph.append(f"[{index}:a]volume={cfg.get('music_volume', tools.MUSIC_VOLUME)}[bed]")
+    graph.append(f"[bed][key]{tools.DUCK}[duck]")
     mix.append("[duck]")
 else:
     graph.append(voice + "[voice]")

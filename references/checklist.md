@@ -9,6 +9,7 @@ Each item below is something a viewer or the user actually caught, or a bug that
 - One contact pivot per arm, so a change of hand shape does not make the hand jump.
 
 ## Motion and variety
+- `python scripts/qa.py <project>` flags shots that barely change (camera shake does not count). Look at each one; it cannot tell whether the motion that is there reads well.
 - Every shot changes while it plays (action, reveal, pull-back, reaction), not only camera shake. A side view of a climb and a view over a ridge both looked frozen until wheels turned, stones rolled, the camera pulled back and the scene was uncovered.
 - Neighbouring shots differ in framing. Three riding shots in a row from the same seat, with only colour and a number changing, feel like one long shot: cut to an outside view or a different angle.
 
@@ -58,4 +59,4 @@ Each item below is something a viewer or the user actually caught, or a bug that
 - First-person arms still come from viewer_arms.py; match the sleeve colour to the character seen from outside.
 
 ## Sound
-Narration on top: music about 15 dB or more below it while speaking. Measure, then ask the user to listen.
+Narration on top: music about 15 dB or more below it while speaking. qa.py measures this (adjust "music_volume", then `assemble.py --audio-only`) and names the loudest stretch; then ask the user to listen. It does not measure sound effects.

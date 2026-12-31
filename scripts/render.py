@@ -69,6 +69,8 @@ else:
     ids = [a for a in rest if a != "--draft"]
     if extra and not ids:
         shutil.rmtree(os.path.join(project, "draft"), ignore_errors=True)
+    if not extra and tools.on_battery():
+        print("WARNING: running on battery. A full render can be many times slower: plug in the charger.", flush=True)
     for sid in ids or list(shots):
         began = time.time()
         blend(sid, extra)
