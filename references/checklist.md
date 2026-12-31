@@ -60,3 +60,8 @@ Each item below is something a viewer or the user actually caught, or a bug that
 
 ## Sound
 Narration on top: music about 15 dB or more below it while speaking. qa.py measures this (adjust "music_volume", then `assemble.py --audio-only`) and names the loudest stretch; then ask the user to listen. It does not measure sound effects.
+
+## Graphics
+
+- No explanatory text, price tag, status sign, arrow or question mark is modelled in 3D; they are project.json "graphics" (SKILL.md, "What is drawn by fframes"). A shop or brand name on a building is the exception.
+- assemble.py printed no "WARNING: overlap", and sampled frames show no graphic over a face, the named object or a sign in the scene.

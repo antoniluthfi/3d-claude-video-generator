@@ -132,6 +132,35 @@ def number(text, count=None, stack=None):
             "suffix": suffix, "label": label}
 
 
+def box(g, height=1280):
+    """Rough screen rectangle (left, top, right, bottom) of one graphic, in px."""
+    kind, size = g["kind"], g.get("size") or 72
+    tall = {"tag": 72, "bars": 84 + 92 * len(g.get("items", [])), "people": 250, "share": 152, "trend": 260,
+            "stamp": size * 1.5}.get(kind, 200)
+    wide = min(482, (0.55 * len(g["title"]) + 1) * size) if kind == "stamp" else 550
+    x = g.get("x") or 360
+    return x - wide / 2, g["top"], x + wide / 2, g["top"] + tall
+
+
+def collisions(spec, size):
+    """Pairs of things drawn over each other at the same moment: graphics, big numbers and captions."""
+    things = [(g["title"], g["start"], g["end"], box(g)) for g in spec["graphics"]]
+    for o in spec["overlays"]:
+        s = o["size"]
+        half = 1.5 * s if o["number"] and o["number"]["label"] else 0.55 * s
+        things.append((o["text"], o["start"], o["end"], (79, o["center"] - half, 641, o["center"] + half)))
+    captions = [(c["start"], c["end"], t["bottom"] - size * 1.2) for t in spec["tracks"] for c in t["cues"]]
+    found = []
+    for i, (name, a, b, r) in enumerate(things):
+        for other, c, d, q in things[i + 1:]:
+            if a < d and c < b and r[0] < q[2] and q[0] < r[2] and r[1] < q[3] and q[1] < r[3]:
+                found.append(f'"{name}" and "{other}" overlap from {max(a, c):.2f} s')
+        hit = next((max(a, c) for c, d, top in captions if a < d and c < b and r[1] < top + size * 1.3 and top < r[3]), None)
+        if hit is not None:
+            found.append(f'"{name}" sits on the captions at {hit:.2f} s')
+    return found
+
+
 def specification(cfg, chunks, end, font, draft, guides):
     style, height = cfg.get("style", {}), 1280
     size = style.get("caption_size", 52)
@@ -163,8 +192,16 @@ def specification(cfg, chunks, end, font, draft, guides):
                          "top": 0.14 * height if above else captions + size * 1.5,
                          "bottom": captions - 16 if above else height,
                          "number": number(o["text"], o.get("count"), o.get("stack"))})
+    graphics = []
+    for g in cfg.get("graphics", []):
+        item = {k: g[k] for k in ("kind", "start", "end", "title", "note", "items", "total", "marked", "direction", "size", "tilt") if k in g}
+        if "x" in g:
+            item["x"] = g["x"] * 720
+        item["top"] = g.get("y", 0.15) * height
+        item["color"] = color(g.get("color", style.get("highlight", "0xFFD21E")))
+        graphics.append(item)
     family, weight = font_name(font)
-    return {"frames": round(end * 30), "draft": draft, "guides": guides, "family": family, "weight": weight,
+    return {"graphics": graphics, "frames": round(end * 30), "draft": draft, "guides": guides, "family": family, "weight": weight,
             "caption_size": size, "caption_color": color(style.get("caption_color", "white")),
             "highlight": color(style.get("caption_active", style.get("highlight", "0xFFD21E"))),
             "tracks": [{"bottom": y * height + size * 1.2, "cues": cues} for y, cues in tracks.items()],
@@ -196,6 +233,8 @@ def render(cfg, chunks, frames, frame_rate, end, font, ffmpeg, tmp, draft=False,
             res = subprocess.run([exe, *args], env=env, capture_output=True, text=True, encoding="utf-8", errors="replace")
             return "" if res.returncode == 0 else f"{args[0]} failed:\n" + (res.stdout + res.stderr)[-2500:]
 
+        for problem in collisions(spec, spec["caption_size"]):
+            print(f"WARNING: overlap: {problem}", flush=True)
         wanted = spec["caption_size"]
         while True:
             with open(os.path.join(work, "spec.json"), "w", encoding="utf-8") as fh:

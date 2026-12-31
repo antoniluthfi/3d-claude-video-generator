@@ -66,3 +66,7 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 - The animals' faces are stylised, and ears and muzzle look simple when they fill the frame: keep them at mid distance.
 - `Street` builds thousands of objects: the first frame takes long, later ones are normal.
 - `PowerStation` and `Street` are built round the origin. To use one beside another set, parent its parentless objects to an empty and move that.
+
+## Phone in the hand
+
+`phone.phone()` (rounded body) with `phone.holding_hand(p)`: use this pair whenever the viewer holds their own phone. A blocky hand with a square-cornered phone was sent back.

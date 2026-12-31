@@ -24,6 +24,8 @@ struct Spec {
     highlight: String,
     tracks: Vec<Track>,
     overlays: Vec<Overlay>,
+    #[serde(default)]
+    graphics: Vec<Graphic>,
 }
 
 /// Captions that sit at the same height.
@@ -47,6 +49,46 @@ struct Overlay {
     /// The number line as it reads at the end; its width decides the size.
     #[serde(skip)]
     last: String,
+}
+
+/// An animated infographic. kind: "tag" (a pill with one line), "bars" (items compared), "people"
+/// (marked of total figures), "stamp" (one loud word or sign, placed with x, size, tilt), "share" (one percentage on a full bar: items[0]), "trend" (a line with an arrow, direction 1 up or -1 down).
+#[derive(Deserialize)]
+struct Graphic {
+    kind: String,
+    start: f32,
+    end: f32,
+    top: f32,
+    color: String,
+    title: String,
+    #[serde(default)]
+    note: String,
+    #[serde(default)]
+    items: Vec<Item>,
+    #[serde(default)]
+    total: usize,
+    #[serde(default)]
+    marked: usize,
+    #[serde(default)]
+    direction: i32,
+    /// "stamp" only: centre in px, letter size, tilt in degrees.
+    #[serde(default)]
+    x: Option<f32>,
+    #[serde(default)]
+    size: Option<f32>,
+    #[serde(default)]
+    tilt: f32,
+}
+
+#[derive(Deserialize)]
+struct Item {
+    label: String,
+    value: f32,
+    text: String,
+}
+
+fn ease(t: f32) -> f32 {
+    1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
 }
 
 /// A number that counts up to its value.
@@ -137,6 +179,163 @@ impl Picture {
             </g>
         )
     }
+
+    fn graphic<'a>(&'a self, g: &'a Graphic, t: f32, frame: &mut Frame, ctx: &FFramesContext<'a, '_>) -> Svgr<'a> {
+        let since = t - g.start;
+        let opacity = ((g.end - t) / 0.18).clamp(0.0, 1.0) * (since / 0.12).clamp(0.0, 1.0);
+        let mut width = |text: &'a str, size: f32| {
+            let font = FontQuery {
+                family: &self.spec.family,
+                size: size as usize,
+                weight: self.spec.weight,
+                ..Default::default()
+            };
+            frame.text_width(ctx, font, text).unwrap_or(0) as f32
+        };
+        // text drawn no wider than `room`
+        let mut fit = |text: &'a str, size: f32, room: f32| size * (room / width(text, size).max(1.0)).min(1.0);
+        let color = g.color.as_str();
+        let body = match g.kind.as_str() {
+            "tag" => {
+                let size = fit(&g.title, 40.0, SAFE_WIDTH - 90.0);
+                let w = width(&g.title, size) + 76.0;
+                let slide = (spring(since) - 1.0) * 36.0;
+                let shift = format!("translate({slide} 0)");
+                svgr!(<g transform={shift}>
+                    <rect x={-w / 2.0} y="0" width={w} height="72" rx="36" fill="#0b1018" fill-opacity="0.82" />
+                    <circle cx={-w / 2.0 + 30.0} cy="36" r={8.0 + 2.5 * (since * 6.0).sin()} fill={color} />
+                    <text x="16" y={36.0 + size * 0.36} font-size={size} fill="#ffffff">{g.title.as_str()}</text>
+                </g>)
+            }
+            "bars" => {
+                let top_value = g.items.iter().map(|i| i.value).fold(0.0_f32, f32::max).max(0.0001);
+                let height = 84.0 + 92.0 * g.items.len() as f32;
+                let title_size = fit(&g.title, 36.0, 500.0);
+                let rows: Vec<Svgr> = g
+                    .items
+                    .iter()
+                    .enumerate()
+                    .map(|(k, item)| {
+                        let u = ease((since - 0.15 - 0.55 * k as f32) / 0.6);
+                        let y = 82.0 + 92.0 * k as f32;
+                        let bar = (500.0 * item.value / top_value * u).max(14.0);
+                        let fill = if k + 1 == g.items.len() { color } else { "#c9d2de" };
+                        svgr!(<g opacity={(u * 3.0).min(1.0)}>
+                            <text x="-250" y={y + 30.0} font-size="28" fill="#ffffff" text-anchor="start">{item.label.as_str()}</text>
+                            <text x="250" y={y + 30.0} font-size="32" fill={fill} text-anchor="end">{item.text.as_str()}</text>
+                            <rect x="-250" y={y + 44.0} width="500" height="24" rx="12" fill="#ffffff" fill-opacity="0.14" />
+                            <rect x="-250" y={y + 44.0} width={bar} height="24" rx="12" fill={fill} />
+                        </g>)
+                    })
+                    .collect();
+                svgr!(<g>
+                    <rect x="-275" y="0" width="550" height={height} rx="30" fill="#0b1018" fill-opacity="0.8" />
+                    <text x="0" y="54" font-size={title_size} fill="#ffffff">{g.title.as_str()}</text>
+                    {rows}
+                </g>)
+            }
+            "people" => {
+                let n = g.total.max(1);
+                let step = 500.0 / n as f32;
+                let title_size = fit(&g.title, 34.0, 500.0);
+                let note_size = fit(&g.note, 34.0, 500.0);
+                let lit = ease((since - 0.2 - 0.07 * n as f32) / 0.35);
+                let figures: Vec<Svgr> = (0..n)
+                    .map(|k| {
+                        let u = spring((since - 0.1 - 0.07 * k as f32).max(0.0));
+                        let x = -250.0 + step * (k as f32 + 0.5);
+                        let on = k < g.marked && lit > 0.0;
+                        let fill = if on { color } else { "#c9d2de" };
+                        let jump = if on { -10.0 * (std::f32::consts::PI * lit).sin() } else { 0.0 };
+                        let place = format!("translate({x} {}) scale({})", 138.0 + jump, u * (step / 50.0).min(1.1));
+                        svgr!(<g transform={place} fill={fill}>
+                            <circle cx="0" cy="-48" r="13" />
+                            <path d="M -18 -4 C -18 -40 18 -40 18 -4 L 12 -4 L 10 40 L 2 40 L 0 8 L -2 40 L -10 40 L -12 -4 Z" />
+                        </g>)
+                    })
+                    .collect();
+                svgr!(<g>
+                    <rect x="-275" y="0" width="550" height="250" rx="30" fill="#0b1018" fill-opacity="0.8" />
+                    <text x="0" y="48" font-size={title_size} fill="#ffffff">{g.title.as_str()}</text>
+                    {figures}
+                    <text x="0" y="226" font-size={note_size} fill={color} opacity={lit}>{g.note.as_str()}</text>
+                </g>)
+            }
+            "stamp" => {
+                let size = fit(&g.title, g.size.unwrap_or(72.0), SAFE_WIDTH - 80.0);
+                let w = (width(&g.title, size) + size).max(size * 1.5);
+                let h = size * 1.5;
+                let pop = 0.5 + 0.5 * spring(since);
+                let place = format!("translate(0 {}) rotate({}) scale({pop})", h / 2.0, g.tilt);
+                svgr!(<g transform={place}>
+                    <rect x={-w / 2.0} y={-h / 2.0} width={w} height={h} rx={size * 0.2} fill={color}
+                        stroke="#ffffff" stroke-width={size * 0.08} />
+                    <text x="0" y={size * 0.36} font-size={size} fill="#ffffff">{g.title.as_str()}</text>
+                </g>)
+            }
+            "share" => {
+                let item = g.items.first();
+                let value = item.map_or(0.0, |i| i.value.clamp(0.0, 100.0));
+                let text = item.map_or("", |i| i.text.as_str());
+                let title_size = fit(&g.title, 34.0, 500.0);
+                let text_size = fit(text, 28.0, 500.0);
+                let u = ease((since - 0.2) / 0.7);
+                let bar = (500.0 * value / 100.0 * u).max(10.0);
+                svgr!(<g>
+                    <rect x="-275" y="0" width="550" height="152" rx="28" fill="#0b1018" fill-opacity="0.82" />
+                    <text x="0" y="46" font-size={title_size} fill="#ffffff">{g.title.as_str()}</text>
+                    <rect x="-250" y="66" width="500" height="28" rx="14" fill="#ffffff" fill-opacity="0.2" />
+                    <rect x="-250" y="66" width={bar} height="28" rx={(bar / 2.0).min(14.0)} fill={color} />
+                    <text x="0" y="132" font-size={text_size} fill={color}>{text}</text>
+                </g>)
+            }
+            "trend" => {
+                let up = if g.direction < 0 { -1.0 } else { 1.0 };
+                let title_size = fit(&g.title, 36.0, 480.0);
+                let u = ease((since - 0.15) / 1.1);
+                let shape = [0.0_f32, 0.12, 0.06, 0.34, 0.27, 0.62, 0.55, 1.0];
+                let point = |k: usize| {
+                    let x = -200.0 + 400.0 * k as f32 / (shape.len() - 1) as f32;
+                    (x, 150.0 - up * 62.0 * (2.0 * shape[k] - 1.0))
+                };
+                let reach = u * (shape.len() - 1) as f32;
+                let full = reach.floor() as usize;
+                let mut tip = point(0);
+                let mut before = tip;
+                let mut d = format!("M {} {}", tip.0, tip.1);
+                for k in 1..=full.min(shape.len() - 1) {
+                    before = tip;
+                    tip = point(k);
+                    d.push_str(&format!(" L {} {}", tip.0, tip.1));
+                }
+                if full < shape.len() - 1 && reach > full as f32 {
+                    let (a, b, f) = (point(full), point(full + 1), reach - full as f32);
+                    before = a;
+                    tip = (a.0 + (b.0 - a.0) * f, a.1 + (b.1 - a.1) * f);
+                    d.push_str(&format!(" L {} {}", tip.0, tip.1));
+                }
+                let angle = (tip.1 - before.1).atan2(tip.0 - before.0).to_degrees();
+                let head = format!("translate({} {}) rotate({angle})", tip.0, tip.1);
+                svgr!(<g>
+                    <rect x="-250" y="0" width="500" height="260" rx="30" fill="#0b1018" fill-opacity="0.8" />
+                    <text x="0" y="52" font-size={title_size} fill="#ffffff">{g.title.as_str()}</text>
+                    <path d={d} fill="none" stroke={color} stroke-width="12" stroke-linejoin="round" stroke-linecap="round" />
+                    <g transform={head}><path d="M 26 0 L -10 -20 L -10 20 Z" fill={color} /></g>
+                    <text x="0" y="244" font-size="20" fill="#9aa6b8">{g.note.as_str()}</text>
+                </g>)
+            }
+            _ => Svgr::empty(),
+        };
+        // the panel grows in from slightly small
+        let grow = if g.kind == "tag" || g.kind == "stamp" { 1.0 } else { 0.7 + 0.3 * spring(since) };
+        let place = format!("translate({} {}) scale({grow})", g.x.unwrap_or(W / 2.0), g.top);
+        svgr!(
+            <g transform={place} opacity={opacity} font-family={self.spec.family.as_str()}
+                font-weight={self.spec.weight as i32} text-anchor="middle">
+                {body}
+            </g>
+        )
+    }
 }
 
 impl Video for Picture {
@@ -181,6 +380,13 @@ impl Video for Picture {
             .filter(|o| o.start <= t && t < o.end)
             .map(|o| self.overlay(o, t, &mut frame, ctx))
             .collect();
+        let graphics: Vec<Svgr> = self
+            .spec
+            .graphics
+            .iter()
+            .filter(|g| g.start <= t && t < g.end)
+            .map(|g| self.graphic(g, t, &mut frame, ctx))
+            .collect();
         let guides = if self.spec.guides {
             svgr!(<g fill="#ff0000" fill-opacity="0.3">
                 <rect x="0" y="0" width="720" height="179" />
@@ -193,7 +399,7 @@ impl Video for Picture {
         };
         svgr!(
             <svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280">
-                {shot}{overlays}{captions}{guides}
+                {shot}{graphics}{overlays}{captions}{guides}
             </svg>
         )
     }
