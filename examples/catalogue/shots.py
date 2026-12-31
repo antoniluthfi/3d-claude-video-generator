@@ -1,7 +1,8 @@
 """The approved semi-realistic assets under one light. Compare every new asset with these pictures.
 
     python scripts/render.py examples/catalogue --stills animals:0.3 cars:1.3 plants:2.3 small:3.3 street:4.0,4.95 ruins:5.3 reactor:6.0,6.9 \\
-        engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3
+        engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3 \
+        monument:11.3 sate:12.3 highlands:13.3
 """
 import math
 import os
@@ -18,6 +19,7 @@ import clouds  # noqa: E402
 import fauna  # noqa: E402
 import firetruck  # noqa: E402
 import flora  # noqa: E402
+import landmarks  # noqa: E402
 import lookbook  # noqa: E402
 import realism as R  # noqa: E402
 from creatures import Animal  # noqa: E402
@@ -169,5 +171,49 @@ def cumulus(shot):
     camera(shot, lambda fr, t, k: ((0, -160, 330), (0, 300, 190), 34))
 
 
+def wider_ground():
+    """lookbook's soil ends 100 m out; large buildings are seen from further than that."""
+    R._link("wide", R._mesh("wide", [(-2e3, -2e3, -0.2), (2e3, -2e3, -0.2), (2e3, 2e3, -0.2), (-2e3, 2e3, -0.2)],
+                            [(0, 1, 2, 3)], R.mottled("wide", R.srgb("4A4A32"), R.srgb("77704A"), 0.45)))
+
+
+def monument(shot):
+    """Monas with approved trees at its foot, for size."""
+    shot.interior = True
+    lookbook.stage()
+    wider_ground()
+    rng = random.Random(4)
+    landmarks.monas()
+    for _ in range(90):
+        x, y = rng.uniform(-90, 90), rng.uniform(-80, 70)
+        if max(abs(x), abs(y)) > 36:
+            flora.far_tree(x, y, 0, rng.uniform(7, 12), rng)
+    camera(shot, lambda fr, t, k: ((95, -230, 70), (0, 0, 62), 46))
+
+
+def sate(shot):
+    shot.interior = True
+    lookbook.stage()
+    wider_ground()
+    rng = random.Random(6)
+    landmarks.gedung_sate()
+    for _ in range(160):
+        a = rng.uniform(0, math.tau)
+        flora.far_tree(math.cos(a) * rng.uniform(82, 100), math.sin(a) * rng.uniform(36, 55), 0, rng.uniform(7, 11), rng)
+    camera(shot, lambda fr, t, k: ((90, -350, 130), (0, 0, 22), 46))
+
+
+def highlands(shot):
+    """The volcano basin that closes off an inland city."""
+    daylight()
+    R.soil(5000, "37451F", "6C7440")
+    rng = random.Random(14)
+    landmarks.volcano_ring(rng)
+    for _ in range(2200):
+        flora.far_tree(rng.uniform(-420, 420), rng.uniform(-520, 420), 0, rng.uniform(8, 14), rng)
+    camera(shot, lambda fr, t, k: ((0, -700, 190), (0, 300, 100), 34))
+
+
 kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor,
-         "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus})
+         "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus,
+         "monument": monument, "sate": sate, "highlands": highlands})

@@ -2,7 +2,7 @@
 
 Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
 
-Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
 
 ## Approved assets
 
@@ -22,6 +22,9 @@ Look at `references/catalogue.jpg` before modelling. It shows the approved set (
 | clouds beside or below the camera, tyre smoke, dust | `clouds.cumulus(places)`, `clouds.puff_material(alpha)` |
 | hundreds of trees in the distance | `flora.far_tree(x, y, z, h, rng)` |
 | flood wave | `water.Flood` |
+| Jakarta: the National Monument (132 m) | `landmarks.monas(x, y, z, scale)` |
+| Bandung: Gedung Sate | `landmarks.gedung_sate(x, y, rz)` |
+| forested volcanoes, a highland basin | `landmarks.volcano(x, y, h, w, rng)`, `landmarks.volcano_ring(rng, radius)` |
 | surfaces that get dirty and mossy, boxes, lathes, lamps, text | `parts.py` |
 
 `city.py` and `characters.py` are simpler in style: `city.tree`, `city.motorbike` and `city.person` are for far away or toy-like videos. In semi-realistic shots use `flora.tree`, `car.car` and `fauna.bike`.
