@@ -52,7 +52,8 @@ struct Overlay {
 }
 
 /// An animated infographic. kind: "tag" (a pill with one line), "bars" (items compared), "people"
-/// (marked of total figures), "stamp" (one loud word or sign, placed with x, size, tilt), "share" (one percentage on a full bar: items[0]), "trend" (a line with an arrow, direction 1 up or -1 down).
+/// (marked of total figures), "measure" (a dimension line growing across the thing being measured while its
+/// value counts up: width, value, unit, grow seconds), "stamp" (one loud word or sign, placed with x, size, tilt), "share" (one percentage on a full bar: items[0]), "trend" (a line with an arrow, direction 1 up or -1 down).
 #[derive(Deserialize)]
 struct Graphic {
     kind: String,
@@ -78,6 +79,15 @@ struct Graphic {
     size: Option<f32>,
     #[serde(default)]
     tilt: f32,
+    /// "measure" only: length of the line in px, the number reached, what is written after it, seconds to get there.
+    #[serde(default)]
+    width: Option<f32>,
+    #[serde(default)]
+    value: f32,
+    #[serde(default)]
+    unit: String,
+    #[serde(default)]
+    grow: Option<f32>,
 }
 
 #[derive(Deserialize)]
@@ -261,6 +271,33 @@ impl Picture {
                     <text x="0" y="226" font-size={note_size} fill={color} opacity={lit}>{g.note.as_str()}</text>
                 </g>)
             }
+            "measure" => {
+                // linear at first and settling at the end, so the line visibly travels across
+                let u = ((since - 0.15) / g.grow.unwrap_or(1.5)).clamp(0.0, 1.0);
+                let u = u * u * (3.0 - 2.0 * u);
+                let half = g.width.unwrap_or(560.0) / 2.0;
+                let tip = -half + 2.0 * half * u;
+                let whole = format!("{}", (g.value * u).round() as i64);
+                let mut number = String::new();
+                for (i, c) in whole.chars().enumerate() {
+                    if i > 0 && (whole.len() - i) % 3 == 0 {
+                        number.push('.');
+                    }
+                    number.push(c);
+                }
+                let unit_size = fit(&g.unit, 44.0, SAFE_WIDTH - 40.0);
+                let line = format!("M {} 200 L {tip} 200", -half);
+                let start = format!("M {} 176 L {} 224", -half, -half);
+                let end = format!("M {tip} 176 L {tip} 224");
+                svgr!(<g stroke-linecap="round" stroke-linejoin="round" paint-order="stroke">
+                    <path d={line.clone()} stroke="#000000" stroke-opacity="0.75" stroke-width="16" fill="none" />
+                    <path d={line} stroke={color} stroke-width="8" fill="none" />
+                    <path d={start} stroke="#ffffff" stroke-width="8" fill="none" />
+                    <path d={end} stroke="#ffffff" stroke-width="8" fill="none" />
+                    <text x="0" y="112" font-size="124" fill={color} stroke="#000000" stroke-width="18">{number}</text>
+                    <text x="0" y="166" font-size={unit_size} fill="#ffffff" stroke="#000000" stroke-width="10">{g.unit.as_str()}</text>
+                </g>)
+            }
             "stamp" => {
                 let size = fit(&g.title, g.size.unwrap_or(72.0), SAFE_WIDTH - 80.0);
                 let w = (width(&g.title, size) + size).max(size * 1.5);
@@ -327,7 +364,7 @@ impl Picture {
             _ => Svgr::empty(),
         };
         // the panel grows in from slightly small
-        let grow = if g.kind == "tag" || g.kind == "stamp" { 1.0 } else { 0.7 + 0.3 * spring(since) };
+        let grow = if g.kind == "tag" || g.kind == "stamp" || g.kind == "measure" { 1.0 } else { 0.7 + 0.3 * spring(since) };
         let place = format!("translate({} {}) scale({grow})", g.x.unwrap_or(W / 2.0), g.top);
         svgr!(
             <g transform={place} opacity={opacity} font-family={self.spec.family.as_str()}

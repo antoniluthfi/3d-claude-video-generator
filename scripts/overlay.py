@@ -136,8 +136,8 @@ def box(g, height=1280):
     """Rough screen rectangle (left, top, right, bottom) of one graphic, in px."""
     kind, size = g["kind"], g.get("size") or 72
     tall = {"tag": 72, "bars": 84 + 92 * len(g.get("items", [])), "people": 250, "share": 152, "trend": 260,
-            "stamp": size * 1.5}.get(kind, 200)
-    wide = min(482, (0.55 * len(g["title"]) + 1) * size) if kind == "stamp" else 550
+            "stamp": size * 1.5, "measure": 230}.get(kind, 200)
+    wide = min(482, (0.55 * len(g["title"]) + 1) * size) if kind == "stamp" else (g.get("width") or 560) if kind == "measure" else 550
     x = g.get("x") or 360
     return x - wide / 2, g["top"], x + wide / 2, g["top"] + tall
 
@@ -194,7 +194,7 @@ def specification(cfg, chunks, end, font, draft, guides):
                          "number": number(o["text"], o.get("count"), o.get("stack"))})
     graphics = []
     for g in cfg.get("graphics", []):
-        item = {k: g[k] for k in ("kind", "start", "end", "title", "note", "items", "total", "marked", "direction", "size", "tilt") if k in g}
+        item = {k: g[k] for k in ("kind", "start", "end", "title", "note", "items", "total", "marked", "direction", "size", "tilt", "width", "value", "unit", "grow") if k in g}
         if "x" in g:
             item["x"] = g["x"] * 720
         item["top"] = g.get("y", 0.15) * height
