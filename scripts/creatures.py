@@ -1,4 +1,4 @@
-"""Wolf, brown bear and lynx: one continuous skinned body with a full coat of fur, on a small armature.
+"""Wolf, brown bear, lynx and caribou (antlers: animals.Caribou): one continuous skinned body with a full coat of fur, on a small armature.
 
     a = Animal("wolf", 1.0); a.walk(frame, t, "run", speed=5.5); a.look(frame, yaw, pitch); a.root.location = ...
 Call look() after walk(). They face -Y, feet at z = 0, sizes in metres. speed (m/s) sets the step rate so the feet do not skate.
@@ -68,12 +68,64 @@ KINDS = {
         tail=[(0, .36, .58, .028, .028), (0, .44, .56, .034, .034), (0, .50, .53, .03, .03), (0, .52, .52, .01, .01)],
         ear=[(.046, -.435, .755, .040, .016), (.060, -.43, .815, .029, .012), (.070, -.425, .875, .005, .005)],
         eye=(.040, -.552, .722, .0145), nose=(0, -.605, .686, .0135)),
+    "caribou": dict(
+        voxel=0.028, fur=30000, length=0.062, width=0.0048, shoulder=1.12,
+        trunk=[(0, .78, 1.08, .09, .11), (0, .64, 1.12, .24, .25), (0, .36, 1.09, .26, .28), (0, .02, 1.07, .27, .31),
+               (0, -.32, 1.09, .28, .35), (0, -.58, 1.12, .24, .31), (0, -.72, 1.18, .15, .2)],
+        neck=[(0, -.54, 1.20, .17, .24), (0, -.78, 1.34, .13, .19), (0, -.98, 1.45, .10, .13)],
+        head=[(0, -.90, 1.46, .10, .11), (0, -1.02, 1.47, .115, .12), (0, -1.14, 1.43, .09, .09), (0, -1.24, 1.39, .07, .07),
+              (0, -1.36, 1.36, .065, .062), (0, -1.43, 1.35, .045, .045)],
+        front=[(.17, -.52, 1.08, .10, .17), (.19, -.48, .84, .075, .11), (.19, -.48, .62, .052, .065), (.185, -.52, .30, .036, .04),
+               (.185, -.53, .16, .036, .038), (.185, -.55, .06, .058, .06), (.185, -.62, .032, .055, .035)],
+        front_joints=[(.17, -.52, 1.02), (.19, -.47, .70), (.185, -.52, .27), (.185, -.62, .03)],
+        back=[(.15, .58, 1.10, .11, .20), (.18, .50, .88, .095, .16), (.19, .42, .68, .06, .085), (.18, .58, .46, .04, .05),
+              (.178, .65, .34, .036, .042), (.175, .62, .14, .033, .038), (.175, .59, .055, .055, .055), (.175, .52, .03, .052, .032)],
+        back_joints=[(.16, .54, 1.05), (.19, .40, .70), (.18, .65, .34), (.175, .52, .03)],
+        tail=[(0, .78, 1.14, .05, .06), (0, .87, 1.08, .055, .06), (0, .93, 1.02, .02, .02)],
+        ear=[(.08, -.96, 1.55, .05, .022), (.12, -.94, 1.63, .035, .016), (.14, -.93, 1.69, .006, .006)],
+        eye=(.085, -1.13, 1.48, .017), nose=(0, -1.45, 1.355, .032)),
 }
 _proto = {}
 
 
+def _mix(a, b, k):
+    k = max(0.0, min(1.0, k))
+    return tuple(x + (y - x) * k for x, y in zip(a, b))
+
+
+def _caribou_colour(p, n):
+    c = R.srgb
+
+    def bump01(x, centre, width):
+        return math.exp(-((x - centre) / width) ** 2)
+    patch = noise.fractal(p * 4.0, 0.8, 2.0, 4)
+    col = _mix(c("5A4030"), c("7E6650"), 0.45 + patch * 0.8 + 0.2 * n.z)
+    flank = bump01(p.z, 0.93, 0.07) * (abs(p.y) < 0.62)
+    col = _mix(col, c("2E2018"), flank * 0.75)  # the dark line low on the side
+    belly = max(0.0, min(1.0, (0.9 - p.z) * 9)) * (p.z > 0.6) * (abs(p.y) < 0.66)
+    col = _mix(col, c("CDBFA6"), belly * 0.85)
+    ruff = max(0.0, 1 - abs(p.y + 0.72) / 0.26) * max(0.0, min(1.0, (1.52 - p.z + patch * 0.15) * 4)) * (p.z > 0.8)
+    col = _mix(col, c("DDD2BE"), ruff * 1.3)
+    if p.y > 0.66:
+        col = _mix(col, c("DDD3C0"), (p.y - 0.64) * 9)
+    if p.z < 0.66:
+        col = _mix(col, c("33241A"), (0.68 - p.z) * 7)
+    if p.z < 0.13:
+        col = _mix(c("A89C86"), (0.015, 0.012, 0.01), (0.095 - p.z) * 40)  # pale socks, black hooves
+    if p.y < -0.98 and p.z > 1.2:
+        col = _mix(col, c("2C1F17"), (-1.05 - p.y) * 5)
+        if p.y < -1.37:
+            col = _mix(col, c("B5A792"), 0.7)
+    if (V((abs(p.x), p.y, p.z)) - V((.088, -1.13, 1.48))).length < 0.032:
+        col = (0.006, 0.005, 0.004)
+    k = 1 + 0.4 * noise.noise(p * 38)
+    return tuple(max(0.0, v * k) for v in col)
+
+
 def _colour(kind, p, n):
     """Coat colour at a rest-pose point, linear RGB."""
+    if kind == "caribou":
+        return _caribou_colour(p, n)
     c = R.srgb
     patch = noise.fractal(p * 5.0, 0.8, 2.0, 4)
     fine = noise.noise(p * 38)
@@ -237,8 +289,8 @@ def _build(kind):
             size *= 1.35
         elif n.z < -0.4:
             size *= 1.2
-        if kind == "lynx" and main in ("neck", "head") and p.z < s["head"][1][2] - 0.02 and p.y > s["eye"][1] + 0.02:
-            size *= 2.4  # cheek ruff
+        if kind in ("lynx", "caribou") and main in ("neck", "head") and p.z < s["head"][1][2] - 0.02 and p.y > s["eye"][1] + 0.02:
+            size *= 2.4  # cheek ruff, throat mane
         if p.z > s["ear"][0][2] + 0.008 and main == "head":
             size = s["length"] * 0.22  # ears keep their shape
         d = flow - n * flow.dot(n)
@@ -266,7 +318,7 @@ def _build(kind):
 
     # eyes, nose, tufts and claws: rigid pieces
     black = fauna.flat((0.006, 0.005, 0.005), 0.25, coat=1.0)
-    iris = fauna.flat(R.srgb({"wolf": "C98A1C", "bear": "3A1E0C", "lynx": "C9A53A"}[kind]), 0.08, coat=1.0)
+    iris = fauna.flat(R.srgb({"wolf": "C98A1C", "bear": "3A1E0C", "lynx": "C9A53A", "caribou": "1E130C"}[kind]), 0.08, coat=1.0)
     bits, bw = [], []
     ex, ey, ez, er = s["eye"]
     for side in (-1, 1):

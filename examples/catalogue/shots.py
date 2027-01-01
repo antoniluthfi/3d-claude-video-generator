@@ -2,7 +2,8 @@
 
     python scripts/render.py examples/catalogue --stills animals:0.3 cars:1.3 plants:2.3 small:3.3 street:4.0,4.95 ruins:5.3 reactor:6.0,6.9 \\
         engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3 \
-        monument:11.3 sate:12.3 highlands:13.3 giant:14.3 cracked:15.3 planetoid:16.3 lane:17.3
+        monument:11.3 sate:12.3 highlands:13.3 giant:14.3 cracked:15.3 planetoid:16.3 lane:17.3 \
+        fish:18.3 flyers:19.3 hand:20.3 herd:21.3
 """
 import math
 import os
@@ -13,6 +14,7 @@ sys.path.insert(0, os.environ["SKILL_SCRIPTS"])  # set by render.py
 import bpy  # noqa: E402
 import shotkit as kit  # noqa: E402
 import airport  # noqa: E402
+import animals as small_animals  # noqa: E402
 import car  # noqa: E402
 import city  # noqa: E402
 import clouds  # noqa: E402
@@ -20,15 +22,19 @@ import cosmos  # noqa: E402
 import fauna  # noqa: E402
 import firetruck  # noqa: E402
 import flora  # noqa: E402
+import hands  # noqa: E402
 import kampung  # noqa: E402
 import landmarks  # noqa: E402
 import lookbook  # noqa: E402
+import mood  # noqa: E402
+import mosquito  # noqa: E402
 import realism as R  # noqa: E402
 import terrain  # noqa: E402
 from creatures import Animal  # noqa: E402
-from parts import camera, sun, times  # noqa: E402
+from parts import camera, lamp, sun, times  # noqa: E402
 from ruins import PowerStation, ruin  # noqa: E402
 from street import Street  # noqa: E402
+from mathutils import Vector as V  # noqa: E402
 
 
 def animals(shot):
@@ -268,7 +274,64 @@ def lane(shot):
     camera(shot, lambda fr, t, k: ((0, -8, 3.0), (0, 9, 1.6), 40))
 
 
+def fish(shot):
+    """Three kinds of fish and two mosquito larvae; size 1 is 1 m here, scale them down in a shot."""
+    shot.interior = True
+    lookbook.stage()
+    school = [small_animals.Fish(1.0, kind, i) for i, kind in enumerate(small_animals.FISH)]
+    larvae = [small_animals.Larva(0.8, i) for i in range(2)]
+    for fr, t, k in times(shot):
+        for i, f in enumerate(school):
+            f.at(fr, t + i, V((0, 0, 1.45 - 0.5 * i)), math.radians(195))
+        for i, one in enumerate(larvae):
+            one.root.location = (i * 0.6 - 0.3, 0, 2.55)
+            one.wriggle(fr, t + i)
+    camera(shot, lambda fr, t, k: ((0, -4.2, 1.5), (0, 0, 1.4), 50))
+
+
+def flyers(shot):
+    """Bat, moth and dragonfly, each enlarged to fill the frame; not to scale with each other."""
+    shot.interior = True
+    lookbook.stage()
+    bat, moth, fly = small_animals.Bat(0.62), small_animals.Moth(0.62), small_animals.Dragonfly(0.9)
+    for fr, t, k in times(shot):
+        bat.at(fr, t + 0.05, V((0, 0, 2.1)), (0.1, -0.7, -math.pi / 2 + 0.5))
+        moth.at(fr, -0.02, V((0.1, 0, 1.25)), (0.5, -0.7, -math.pi / 2 + 0.5))
+        fly.at(fr, t, V((0.1, 0, 0.5)), math.radians(215), -0.2)
+    camera(shot, lambda fr, t, k: ((0, -4.2, 1.7), (0, 0, 1.3), 50))
+
+
+def hand(shot):
+    """The viewer's hand reaching for a mosquito, at real hand size (the mosquito is enlarged)."""
+    shot.interior = True
+    lookbook.stage()
+    bug = mosquito.Mosquito(0.075)
+    mine = hands.hand("point", hands.cloth("sleeve", "1A2A44", "2C4264"))
+    for fr, t, k in times(shot):
+        bug.at(fr, (-0.045, 0, 1.0), (0, 0, math.radians(-25)), beat=False)
+        small_animals.key(mine, fr, (-0.005, 0, 1.045), (0, math.radians(22), math.radians(150)))
+    lamp((-0.3, -0.4, 1.4), 1.5, (1, 0.85, 0.7), 0.3)
+    camera(shot, lambda fr, t, k: ((0, -0.72, 1.16), (0.03, 0, 1.03), 50))
+
+
+def herd(shot):
+    """Caribou beside an approved wolf for size, with mood.depth haze behind them."""
+    shot.interior = True
+    lookbook.stage()
+    mood.depth(9, 90, "C9C2BC", 0.6)
+    near = [(small_animals.Caribou(1.0, 2), -0.1, 0.8, 40), (small_animals.Caribou(0.95, 5), -1.9, 7.0, 20), (small_animals.Caribou(1.0, 7), 1.6, 15.0, -30)]
+    wolf = Animal("wolf")
+    for fr, t, k in times(shot):
+        for deer, x, y, rz in near:
+            deer.walk(fr, t, 1.2)
+            kit.key_tr(deer.root, fr, loc=(x, y, 0), rot=(0, 0, math.radians(rz)))
+        wolf.walk(fr, t, "stand")
+        kit.key_tr(wolf.root, fr, loc=(-0.5, -1.7, 0), rot=(0, 0, math.radians(60)))
+    camera(shot, lambda fr, t, k: ((0, -9.0, 2.0), (0, 0, 1.2), 50))
+
+
 kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor,
          "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus,
          "monument": monument, "sate": sate, "highlands": highlands,
-         "giant": giant, "cracked": cracked, "planetoid": planetoid, "lane": lane})
+         "giant": giant, "cracked": cracked, "planetoid": planetoid, "lane": lane,
+         "fish": fish, "flyers": flyers, "hand": hand, "herd": herd})

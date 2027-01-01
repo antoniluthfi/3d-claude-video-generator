@@ -56,7 +56,7 @@ Each item below is something a viewer or the user actually caught, or a bug that
 - A new model pack may use other units, bone names or odd idle clips: render it next to an existing figure, standing, walking and posed, before using it.
 - Check size against the surroundings before rendering: put a figure next to a house or tree in one still. A 115 m neighbour among 12 m houses got through every earlier check and read as a giant. To show people from far away, keep them near house size, make them many (characters.Crowd) and zoom in.
 - Big enough to read: a face or a gesture needs the figure to fill roughly a fifth of the frame height at the moment it matters.
-- First-person arms still come from viewer_arms.py; match the sleeve colour to the character seen from outside.
+- First-person arms come from viewer_arms.py, or from hands.py (real skin, fixed pose) when the hand is close; match the sleeve colour to the character seen from outside.
 
 ## Sound
 Narration on top: music about 15 dB or more below it while speaking. qa.py measures this (adjust "music_volume", then `assemble.py --audio-only`) and names the loudest stretch; then ask the user to listen. It does not measure sound effects.

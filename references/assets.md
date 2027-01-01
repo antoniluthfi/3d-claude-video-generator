@@ -2,13 +2,19 @@
 
 Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
 
-Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane; fish and mosquito larvae, bat with moth and dragonfly, the viewer's hand with a mosquito, caribou with a wolf in haze). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
 
 ## Approved assets
 
 | Need | Use |
 |---|---|
 | wolf, bear, lynx that stand, walk, run, look | `creatures.Animal(kind, size, seed)` |
+| caribou with antlers | `animals.Caribou(size, seed)`, then `.walk(frame, t, speed)`, `.look` |
+| fish (mosquitofish, rasbora, barb), mosquito larvae | `animals.Fish(size, kind, seed)`, `animals.Larva(size, seed)` |
+| bat, moth, dragonfly | `animals.Bat(size)` (`fur=False` for the background), `animals.Moth`, `animals.Dragonfly` |
+| mosquito, six colourings | `mosquito.Mosquito(size, seed, mosquito.SPECIES[i])` |
+| the viewer's hand close up, pointing or gripping | `hands.hand("point" or "grip", hands.cloth(name, a, b))` |
+| depth haze, sunbeams in water or dust | `mood.depth(start, length, colour, most)`, `mood.shafts(...)` |
 | car, taxi, abandoned wreck | `car.car(loc, rz, colour, taxi=, wreck=, lights=)` |
 | tree, grass, meadow (all can grow by scaling the returned root) | `flora.tree`, `flora.grass`, `flora.meadow` |
 | street with houses, ageing from lived in to overgrown | `street.Street(lit=)`, then `.age(u, frame)` |
@@ -35,7 +41,7 @@ Look at `references/catalogue.jpg` before modelling. It shows the approved set (
 
 `city.py` and `characters.py` are simpler in style: `city.tree`, `city.motorbike` and `city.person` are for far away or toy-like videos. In semi-realistic shots use `flora.tree`, `car.car` and `fauna.bike`.
 
-A new animal of a similar build is a new entry in `creatures.KINDS` plus its colours in `_colour`, not a new module.
+A new animal of a similar build is a new entry in `creatures.KINDS` plus its colours in `_colour`, not a new module. Fish, insects and other small animals are built with the tools in `animals.py` (`Build`, `painted`, `scaly`, `rayed`, `membrane`). Start at that level: users sent back animals made of plain sheets and ellipsoids.
 
 ## Style rules
 
@@ -69,7 +75,10 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 - `firetruck.crew` are recoloured game characters: the helmet is yellow hair and one model wears shorts. Use them from about 40 m away.
 - `airport` brings no aircraft (pass your own with `aircraft=`) and no ground beyond the lawn. Use `aerial=True` from the air, or the painted lines flicker.
 - `clouds`: touching or near clouds show their balls, and a strong sun burns them out (lower `white` and `glow`).
-- The animals' faces are stylised, and ears and muzzle look simple when they fill the frame: keep them at mid distance.
+- The faces of the `creatures` animals, the caribou included, are stylised, and ears and muzzle look simple when they fill the frame: keep them at mid distance. Fish, insects and the bat hold up close.
+- `hands.hand` has two fixed poses and no bending fingers. The mosquito, fish and insects are made at size 1: scale them for the shot.
+- `mood.depth` replaces the compositor nodes and tints the sky too. Too much of it hides the subject: check a still before using more than 0.55 in air.
+- Transparent fins and wings need the DITHERED surface method; with BLENDED they vanished against water.
 - `cosmos.star` reads as a star only when the whole disc and its rim are in frame; closer it is just orange texture. Key its time value, or the surface is frozen.
 - `terrain.crust`: the heat value is 0 until keyed, so the cracks stay dark. Fine steps over a large area are slow; use the returned height function to stand things on it.
 - `kampung.street` is meant to be seen from the front (from -Y), at window or street distance; the backs of the houses are plain.
