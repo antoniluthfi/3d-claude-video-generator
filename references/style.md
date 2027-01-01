@@ -1,6 +1,23 @@
-# Style brief (agree before modelling)
+# Style brief (before modelling)
 
-Offer 2-3 directions that differ in mood, not just colour, recommend one, and wait for the choice. For each give, in a few lines:
+## Default: semi-realistic, fitted to the content
+Use semi-realistic unless the user asks for something else. It means the six techniques of the reference the user chose, each only where the content allows:
+
+| Technique | When |
+|---|---|
+| Dense instanced detail: thousands of small things (grass, stones, cables, windows, clutter) | every scenery shot; no bare planes or plain boxes |
+| Textured, worn surfaces: brick, rust, scratches, cracks (scripts/realism.py, scripts/parts.py) | every surface near the camera |
+| Glow from lamps, signs, windows, fire, magma | wherever something in the scene really gives light (bloom is automatic) |
+| Colour grading | every shot (automatic) |
+| Wet mirror ground | only rain, or a night scene that calls for it |
+| Visible light beams and haze | only rain, fog, dust or smoke that the scene has |
+
+The context decides time, weather and palette: a clear day stays clear, space has no haze, and the look never turns every video into a rainy night.
+
+Change style only when the user asks, or when the content is itself flat (diagrams, maps, phone screens: "cinematic": false on those shots). A topic that would read better as toy-like (light, childish, comic): say so once with the reason and let the user choose.
+
+## What to state
+State these in a few lines and record them; when the user asks for alternatives, offer 2-3 directions that differ in mood, not just colour, each with:
 
 - **Mood** in one phrase, and why it suits the topic.
 - **Rendering look**: e.g. clean toy-like, natural daylight, night with hard practical lights, underwater haze.
