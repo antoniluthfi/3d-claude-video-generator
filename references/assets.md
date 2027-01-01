@@ -2,7 +2,7 @@
 
 Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
 
-Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
 
 ## Approved assets
 
@@ -26,6 +26,12 @@ Look at `references/catalogue.jpg` before modelling. It shows the approved set (
 | Bandung: Gedung Sate | `landmarks.gedung_sate(x, y, rz)` |
 | forested volcanoes, a highland basin | `landmarks.volcano(x, y, h, w, rng)`, `landmarks.volcano_ring(rng, radius)` |
 | surfaces that get dirty and mossy, boxes, lathes, lamps, text | `parts.py` |
+| a giant boiling star, the Sun, stars in space | `cosmos.star(name, radius, "red" or "yellow")`, `cosmos.starfield()` |
+| the sky seen from inside a star, gas rushing past | `cosmos.gas_sky(shot)`, `cosmos.Streaks` |
+| stubby rocket with a flame; see-through light and flashes | `cosmos.rocket(loc, size)`, `cosmos.glow` |
+| ground broken into plates, glowing cracks, craters, loose stones, sparks | `terrain.crust` (`hot=0` for cold ground), `terrain.stones`, `terrain.Embers` |
+| a small round world in space | `terrain.planetoid(radius, sink)` |
+| a kampung lane with tiled roofs, windows, poles and wires | `kampung.street(ground)` |
 
 `city.py` and `characters.py` are simpler in style: `city.tree`, `city.motorbike` and `city.person` are for far away or toy-like videos. In semi-realistic shots use `flora.tree`, `car.car` and `fauna.bike`.
 
@@ -64,6 +70,9 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 - `airport` brings no aircraft (pass your own with `aircraft=`) and no ground beyond the lawn. Use `aerial=True` from the air, or the painted lines flicker.
 - `clouds`: touching or near clouds show their balls, and a strong sun burns them out (lower `white` and `glow`).
 - The animals' faces are stylised, and ears and muzzle look simple when they fill the frame: keep them at mid distance.
+- `cosmos.star` reads as a star only when the whole disc and its rim are in frame; closer it is just orange texture. Key its time value, or the surface is frozen.
+- `terrain.crust`: the heat value is 0 until keyed, so the cracks stay dark. Fine steps over a large area are slow; use the returned height function to stand things on it.
+- `kampung.street` is meant to be seen from the front (from -Y), at window or street distance; the backs of the houses are plain.
 - `Street` builds thousands of objects: the first frame takes long, later ones are normal.
 - `PowerStation` and `Street` are built round the origin. To use one beside another set, parent its parentless objects to an empty and move that.
 

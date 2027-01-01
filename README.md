@@ -12,7 +12,7 @@ effects. Everything is built from code, so no 3D modelling experience is needed.
 - Good: vehicles, rooms, machines, landscapes, planet-scale ideas, first-person hands, low-poly game-style people.
 - Weak: photorealism, facial expressions, realistic humans.
 - Every new topic needs new models and animation. The skill reuses the workflow, the tools and a small library of
-  matching assets (animals, cars, plants, a street, ruins, an airport, a fire engine, clouds), not finished scenes.
+  matching assets (animals, cars, plants, a street, ruins, an airport, a fire engine, clouds, stars and a rocket, cracked ground, a kampung lane), not finished scenes.
 
 ## Requirements
 

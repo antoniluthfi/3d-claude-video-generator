@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "end": 14.0,
+ "end": 18.0,
  "shots": [
   {
    "id": "animals",
@@ -72,6 +72,26 @@
    "id": "highlands",
    "start": 13.0,
    "end": 14.0
+  },
+  {
+   "id": "giant",
+   "start": 14.0,
+   "end": 15.0
+  },
+  {
+   "id": "cracked",
+   "start": 15.0,
+   "end": 16.0
+  },
+  {
+   "id": "planetoid",
+   "start": 16.0,
+   "end": 17.0
+  },
+  {
+   "id": "lane",
+   "start": 17.0,
+   "end": 18.0
   }
  ]
 }

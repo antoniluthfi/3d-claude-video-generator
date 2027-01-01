@@ -2,7 +2,7 @@
 
     python scripts/render.py examples/catalogue --stills animals:0.3 cars:1.3 plants:2.3 small:3.3 street:4.0,4.95 ruins:5.3 reactor:6.0,6.9 \\
         engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3 \
-        monument:11.3 sate:12.3 highlands:13.3
+        monument:11.3 sate:12.3 highlands:13.3 giant:14.3 cracked:15.3 planetoid:16.3 lane:17.3
 """
 import math
 import os
@@ -16,12 +16,15 @@ import airport  # noqa: E402
 import car  # noqa: E402
 import city  # noqa: E402
 import clouds  # noqa: E402
+import cosmos  # noqa: E402
 import fauna  # noqa: E402
 import firetruck  # noqa: E402
 import flora  # noqa: E402
+import kampung  # noqa: E402
 import landmarks  # noqa: E402
 import lookbook  # noqa: E402
 import realism as R  # noqa: E402
+import terrain  # noqa: E402
 from creatures import Animal  # noqa: E402
 from parts import camera, sun, times  # noqa: E402
 from ruins import PowerStation, ruin  # noqa: E402
@@ -214,6 +217,58 @@ def highlands(shot):
     camera(shot, lambda fr, t, k: ((0, -700, 190), (0, 300, 100), 34))
 
 
+def giant(shot):
+    """The Sun (left, small) beside a red supergiant; not to scale."""
+    cosmos.starfield()
+    big, big_time = cosmos.star("giant", 5.0)
+    little, little_time = cosmos.star("sun", 0.8, "yellow")
+    big.location, little.location = (0.5, 0, -1.0), (-3.4, -3, 5.5)
+    for fr, t, k in times(shot):
+        cosmos.key_value(big_time, t, fr)
+        cosmos.key_value(little_time, t, fr)
+    camera(shot, lambda fr, t, k: ((0, -30, 0), (0, 0, 0), 55))
+
+
+def cracked(shot):
+    """Burning ground under the sky inside a star, with the rocket standing on it."""
+    shot.interior = True
+    cosmos.gas_sky(shot, dim=0.8)
+    sun(2.2, (1.0, 0.55, 0.25), 55, -30)
+    ground, heat, height = terrain.crust("crust", -20, 20, -8, 40, 0.09, seed=4)
+    rock = R.mottled("stonerock", R.srgb("1C1210"), R.srgb("4A3026"), 3.0, 0.85, 0.6)
+    terrain.stones(260, -7, 7, -5, 14, height, rock, keep=1.0)
+    embers = terrain.Embers(160, -7, 7, -3, 12)
+    root, flame = cosmos.rocket((1.6, 7, height(1.6, 7)), 0.6)
+    flame.scale = (0, 0, 0)
+    for fr, t, k in times(shot):
+        cosmos.key_value(heat, 1.0, fr)
+        embers.key(fr, t)
+    camera(shot, lambda fr, t, k: ((0, -7, 3.4), (0, 5, 0.8), 36))
+
+
+def planetoid(shot):
+    shot.interior = True
+    cosmos.starfield()
+    sun(3.6, (1.0, 0.86, 0.68), 52, -40)
+    sun(0.5, (0.6, 0.72, 1.0), 60, 55, shadow=False)
+    terrain.planetoid()
+    rng = random.Random(8)
+    for x, y in ((-3.4, 1.5), (-2.2, 3.4), (3.6, 2.2)):
+        flora.tree(x, y, rng.uniform(2.6, 3.6), rng)
+    flora.meadow(rng, -4, 4, -4, 4)
+    camera(shot, lambda fr, t, k: ((0, -52, 10), (0, 0, -6), 55))
+
+
+def lane(shot):
+    """The kampung lane, with an approved car for size."""
+    shot.interior = True
+    lookbook.stage()
+    kampung.street(ground=0.0)
+    car.car((-0.6, 4.2, 0), math.radians(8), "3B5E86")
+    camera(shot, lambda fr, t, k: ((0, -8, 3.0), (0, 9, 1.6), 40))
+
+
 kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor,
          "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus,
-         "monument": monument, "sate": sate, "highlands": highlands})
+         "monument": monument, "sate": sate, "highlands": highlands,
+         "giant": giant, "cracked": cracked, "planetoid": planetoid, "lane": lane})
