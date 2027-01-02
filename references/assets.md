@@ -2,7 +2,7 @@
 
 Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
 
-Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane; fish and mosquito larvae, bat with moth and dragonfly, the viewer's hand with a mosquito, caribou with a wolf in haze). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane; fish and mosquito larvae, bat with moth and dragonfly, the viewer's hand with a mosquito, caribou with a wolf in haze; volcanic ash, the caldera lake, a Batak house, a village house under ash and clean, North Sumatra from the air, a scooter rider seen from outside and through their own eyes). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
 
 ## Approved assets
 
@@ -38,6 +38,12 @@ Look at `references/catalogue.jpg` before modelling. It shows the approved set (
 | ground broken into plates, glowing cracks, craters, loose stones, sparks | `terrain.crust` (`hot=0` for cold ground), `terrain.stones`, `terrain.Embers` |
 | a small round world in space | `terrain.planetoid(radius, sink)` |
 | a kampung lane with tiled roofs, windows, poles and wires | `kampung.street(ground)` |
+| volcanic ash: eruption column, rolling cloud, dust bursts, falling flakes; also steam and mist | `ash.Column`, `ash.Wall`, `ash.burst`, `ash.Fall`, `ash.dust_cloud`, and always `ash.face_camera()` last |
+| one village house seen close, clean or under ash, with an ash-covered yard | `house.house(x, y, rz, ashy=)`, `house.yard(rng)` |
+| Batak house (rumah bolon), slim lake boat | `lake.batak_house(x, y, z, rz)`, `lake.boat` |
+| Lake Toba with its caldera walls, Samosir and a pier | `lake.lake(rng)`, `lake.water()` |
+| North Sumatra from the air, real relief; other regions after `satmap.py` | `reliefmap.Map()` |
+| a person riding a scooter, or the viewer riding it | `motorbike.Motorbike(rider=True or False)`, then `.ride(frame, t, x, speed)` |
 
 `city.py` and `characters.py` are simpler in style: `city.tree`, `city.motorbike` and `city.person` are for far away or toy-like videos. In semi-realistic shots use `flora.tree`, `car.car` and `fauna.bike`.
 
@@ -82,6 +88,11 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 - `cosmos.star` reads as a star only when the whole disc and its rim are in frame; closer it is just orange texture. Key its time value, or the surface is frozen.
 - `terrain.crust`: the heat value is 0 until keyed, so the cracks stay dark. Fine steps over a large area are slow; use the returned height function to stand things on it.
 - `kampung.street` is meant to be seen from the front (from -Y), at window or street distance; the backs of the houses are plain.
+- `ash` cards are flat pictures with fixed light: they ignore the lamps (dim them with `ash.level`), cast no shadow, and show it when the camera flies through them. Keep `heat` under about 0.6, or the ash looks like lava.
+- `house`: use clean or ashy houses in one shot, not both. Only the front is detailed.
+- `lake.lake` is built round its pier at the origin, at a tenth of the real length. Batak houses hold up from about 10 m away.
+- `reliefmap` is for heights above about 100 km; its colours are an illustration, and ETOPO must be credited.
+- `motorbike`: the kickstand stays down, the wheels do not visibly turn and the dial always says gear 2. Keep the rider's shots short or at mid distance; the face is always behind the visor.
 - `Street` builds thousands of objects: the first frame takes long, later ones are normal.
 - `PowerStation` and `Street` are built round the origin. To use one beside another set, parent its parentless objects to an empty and move that.
 

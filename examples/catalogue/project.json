@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "end": 22.0,
+ "end": 30.0,
  "shots": [
   {
    "id": "animals",
@@ -112,6 +112,46 @@
    "id": "herd",
    "start": 21.0,
    "end": 22.0
+  },
+  {
+   "id": "eruption",
+   "start": 22.0,
+   "end": 23.0
+  },
+  {
+   "id": "basin",
+   "start": 23.0,
+   "end": 24.0
+  },
+  {
+   "id": "batak",
+   "start": 24.0,
+   "end": 25.0
+  },
+  {
+   "id": "ashes",
+   "start": 25.0,
+   "end": 26.0
+  },
+  {
+   "id": "cottage",
+   "start": 26.0,
+   "end": 27.0
+  },
+  {
+   "id": "sumatra",
+   "start": 27.0,
+   "end": 28.0
+  },
+  {
+   "id": "rider",
+   "start": 28.0,
+   "end": 29.0
+  },
+  {
+   "id": "cockpit",
+   "start": 29.0,
+   "end": 30.0
   }
  ]
 }

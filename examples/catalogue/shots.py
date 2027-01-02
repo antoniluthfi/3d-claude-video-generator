@@ -3,7 +3,8 @@
     python scripts/render.py examples/catalogue --stills animals:0.3 cars:1.3 plants:2.3 small:3.3 street:4.0,4.95 ruins:5.3 reactor:6.0,6.9 \\
         engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3 \
         monument:11.3 sate:12.3 highlands:13.3 giant:14.3 cracked:15.3 planetoid:16.3 lane:17.3 \
-        fish:18.3 flyers:19.3 hand:20.3 herd:21.3
+        fish:18.3 flyers:19.3 hand:20.3 herd:21.3 \
+        eruption:22.3 basin:23.3 batak:24.3 ashes:25.3 cottage:26.3 sumatra:27.3 rider:28.3 cockpit:29.3
 """
 import math
 import os
@@ -15,6 +16,7 @@ import bpy  # noqa: E402
 import shotkit as kit  # noqa: E402
 import airport  # noqa: E402
 import animals as small_animals  # noqa: E402
+import ash  # noqa: E402
 import car  # noqa: E402
 import city  # noqa: E402
 import clouds  # noqa: E402
@@ -23,12 +25,16 @@ import fauna  # noqa: E402
 import firetruck  # noqa: E402
 import flora  # noqa: E402
 import hands  # noqa: E402
+import house  # noqa: E402
 import kampung  # noqa: E402
+import lake  # noqa: E402
 import landmarks  # noqa: E402
 import lookbook  # noqa: E402
 import mood  # noqa: E402
 import mosquito  # noqa: E402
+import motorbike  # noqa: E402
 import realism as R  # noqa: E402
+import reliefmap  # noqa: E402
 import terrain  # noqa: E402
 from creatures import Animal  # noqa: E402
 from parts import camera, lamp, sun, times  # noqa: E402
@@ -330,8 +336,106 @@ def herd(shot):
     camera(shot, lambda fr, t, k: ((0, -9.0, 2.0), (0, 0, 1.2), 50))
 
 
+def eruption(shot):
+    """Ash column with its umbrella, and a cloud rolling towards the camera."""
+    shot.interior = True
+    lookbook.stage()
+    wider_ground()
+    column = ash.Column((30, 900, 0), 560, 55, ash.material("ash", "8C847E", heat=0.5))
+    wall = ash.Wall(ash.material("front", "A0968C", bright=0.8), 150, 30, 60, 200)
+    flakes = ash.Fall(200, (-6, -18, 0), (6, -8, 7), 0.013)
+    for fr, t, k in times(shot):
+        column.at(fr, t + 9)
+        wall.at(fr, t, 0)
+        flakes.at(fr, t)
+    lean = bpy.data.objects.new("turn", None)  # the wall runs along +x: turn it towards the camera
+    bpy.context.scene.collection.objects.link(lean)
+    lean.rotation_euler, lean.location = (0, 0, -math.pi / 2), (0, 90, 0)
+    for o, *_ in wall.items:
+        o.parent = lean
+    camera(shot, lambda fr, t, k: ((0, -24, 2.2), (0, 90, 34), 26))
+    ash.face_camera()
+
+
+def basin(shot):
+    """The caldera lake from its pier."""
+    shot.interior = True
+    R.sky("2C6BB4", "C4DCEA", 0.75)
+    sun(4.8, (1, .86, .68), 47, -118)
+    sun(0.8, (.6, .75, 1), 50, 60, shadow=False)
+    mood.depth(300, 7000, "A8C6DC", 0.4)
+    lake.lake(random.Random(4), trees=300)
+    lake.boat(2.1, 11.5, 0.12)
+    camera(shot, lambda fr, t, k: ((0.1, 7.5, 2.9), (0, 40, 1.4), 26))
+
+
+def batak(shot):
+    """Rumah bolon with an approved car for size."""
+    shot.interior = True
+    lookbook.stage()
+    lake.batak_house(0.6, 8, 0, 0.5)
+    car.car((-1.6, -2.4, 0), math.radians(-35), "3B5E86")
+    camera(shot, lambda fr, t, k: ((0, -19, 3.4), (0, 4, 3.9), 40))
+
+
+def ashes(shot):
+    """The village house and its yard under ash."""
+    shot.interior = True
+    R.sky("4A4644", "8E8278", 0.8)
+    sun(1.7, (1, .86, .72), 52, -42, 6)
+    sun(0.9, (.7, .76, .9), 40, 50, shadow=False)
+    mood.depth(7, 30, "8A8076", 0.9)
+    house.house(0, 0, 0, ashy=True)
+    house.yard(random.Random(7))
+    camera(shot, lambda fr, t, k: ((-1.6, -7.6, 3.4), (0, 1.0, 1.7), 24))
+
+
+def cottage(shot):
+    """The same house clean, with an approved scooter for size."""
+    shot.interior = True
+    lookbook.stage()
+    house.house(0, 2, 0.12)
+    motorbike.Motorbike(rider=True).ride(shot.frames[0], 0, 0.3, y=-2.2)
+    camera(shot, lambda fr, t, k: ((-1.6, -8.8, 2.6), (0, 1.0, 1.5), 27))
+
+
+def sumatra(shot):
+    """Real relief of North Sumatra, Lake Toba at the origin."""
+    shot.interior = True
+    R.sky("2C5C94", "B8CCD8", 0.5)
+    sun(3.6, (1, .92, .82), 58, -70)
+    sun(0.7, (.55, .68, 1), 45, 60, shadow=False)
+    mood.depth(230, 900, "A8B8C4", 0.5)
+    reliefmap.Map()
+    cam, key = kit.make_camera(1.0)
+    for fr, t, k in times(shot):
+        key(fr, (130, -242, 240), (4, 4, 0), 30)
+
+
+def rider(shot):
+    """Scooter with its rider next to an approved car."""
+    shot.interior = True
+    lookbook.stage()
+    car.car((0.3, 3.4, 0), math.radians(200), "3B5E86")
+    bike = motorbike.Motorbike(rider=True)
+    bike.ride(shot.frames[0], 0, 0, 30, y=0)
+    bike.root.rotation_euler = (0, 0, math.radians(-50))
+    bike.root.keyframe_insert("rotation_euler", frame=shot.frames[0])
+    camera(shot, lambda fr, t, k: ((0, -6.5, 1.7), (0, 0, 0.85), 50))
+
+
+def cockpit(shot):
+    """What the rider sees: arms, dial, mirrors."""
+    shot.interior = True
+    lookbook.stage()
+    motorbike.Motorbike().ride(shot.frames[0], 0, 0, 42, y=0)
+    camera(shot, lambda fr, t, k: ((-0.25, 0, 1.66), (6, 0.15, 0.95), 16.5))
+
+
 kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor,
          "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus,
          "monument": monument, "sate": sate, "highlands": highlands,
          "giant": giant, "cracked": cracked, "planetoid": planetoid, "lane": lane,
-         "fish": fish, "flyers": flyers, "hand": hand, "herd": herd})
+         "fish": fish, "flyers": flyers, "hand": hand, "herd": herd,
+         "eruption": eruption, "basin": basin, "batak": batak, "ashes": ashes, "cottage": cottage,
+         "sumatra": sumatra, "rider": rider, "cockpit": cockpit})
