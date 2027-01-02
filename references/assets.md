@@ -2,7 +2,7 @@
 
 Users kept sending videos back because newly modelled assets did not match the semi-realistic look agreed in earlier videos. So: use an approved asset first, and compare every new one with the approved set **before** it goes into a shot.
 
-Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane; fish and mosquito larvae, bat with moth and dragonfly, the viewer's hand with a mosquito, caribou with a wolf in haze; volcanic ash, the caldera lake, a Batak house, a village house under ash and clean, North Sumatra from the air, a scooter rider seen from outside and through their own eyes). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
+Look at `references/catalogue.jpg` before modelling. It shows the approved set (left to right: animals, cars, plants, small things; street when lived in, the same street after 20 years, ruins, reactor, fire engine, airport from the air and from the runway edge, clouds, Monas, Gedung Sate, volcano basin; a red supergiant beside the Sun, cracked burning ground with the rocket, a small planet, the kampung lane; fish and mosquito larvae, bat with moth and dragonfly, the viewer's hand with a mosquito, caribou with a wolf in haze; volcanic ash, the caldera lake, a Batak house, a village house under ash and clean, North Sumatra from the air, a scooter rider seen from outside and through their own eyes; a person sinking, the lungs, an anglerfish, jellyfish with snailfish, lanternfish and amphipods, a plastic bag on the sea bed, a survey robot, feet landing in mud, a trench with Everest in it). `examples/catalogue/shots.py` builds it and is also the shortest usage example of each asset.
 
 ## Approved assets
 
@@ -43,6 +43,15 @@ Look at `references/catalogue.jpg` before modelling. It shows the approved set (
 | Batak house (rumah bolon), slim lake boat | `lake.batak_house(x, y, z, rz)`, `lake.boat` |
 | Lake Toba with its caldera walls, Samosir and a pier | `lake.lake(rng)`, `lake.water()` |
 | North Sumatra from the air, real relief; other regions after `satmap.py` | `reliefmap.Map()` |
+| under water at any depth: colours, haze, surface from below, bubbles, drifting specks, sunbeams | `sea.Sea().at(frame, depth)`, `sea.Surface`, `sea.Bubbles`, `sea.Snow`, `sea.shafts`, and always `sea.submerge()` last |
+| a person seen from outside, sinking or standing, in cotton shirt and jeans that move | `body.Body()`, then `.sink(...)` or `.pose(...)` with `.cloth(...)` |
+| the viewer's open hands, bare forearms | `body.open_hand(side, curl)` (`side` -1 right, 1 left) |
+| ribs, spine, windpipe and shrinking lungs inside that person | `organs.Window(you)`, then `.at(frame, squeeze)` |
+| anglerfish, snailfish, lanternfish, glowing jellyfish, siphonophore, amphipod, sea cucumber | `dwellers.Angler`, `.Snailfish`, `.lanternfish`, `.Jelly`, `.colony`, `.Amphipod`, `.cucumber`; a silver school fish is `animals.Fish(1, "scad")` after importing `dwellers` |
+| sea bed with stones, burrows and tracks | `floor.mud()`, which returns the height function |
+| mud or dust kicked up, a real volume from a fluid simulation | `floor.Plume(start_frame)`, then `.at(...)` for the crumbs |
+| thin plastic carrier bag, survey robot with lamps | `floor.Bag()`, `floor.Robot()` |
+| a deep-sea trench cut open, Mount Everest (1 unit = 1 km) | `floor.outside()`, `floor.trench()`, `floor.everest()` |
 | a person riding a scooter, or the viewer riding it | `motorbike.Motorbike(rider=True or False)`, then `.ride(frame, t, x, speed)` |
 
 `city.py` and `characters.py` are simpler in style: `city.tree`, `city.motorbike` and `city.person` are for far away or toy-like videos. In semi-realistic shots use `flora.tree`, `car.car` and `fauna.bike`.
@@ -60,6 +69,9 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 7. **Many small parts for soft things.** Foliage, grass and fur are thousands of thin pieces with rounded shading, not textured balls or flat cards.
 8. **Light**: a warm low sun plus a weak cool fill without shadow, `shot.interior = True` for raytracing and filmic colour.
 
+9. **Dark is not black.** Deep water, night and caves keep a deep blue or other tone in which shapes can be read; a black scene was sent back.
+10. **Simulate cloth, erode mountains.** Clothes drawn by hand looked inflated, and cones with noise looked fake. `sea_bake.py` (Blender cloth and fluid) and `erode.py` (rivers and landslides, numpy) save results to `assets/sea`, so shots stay fast. Copy their method for other clothes or mountains.
+
 ## Adding a new asset
 
 1. Check the table; adapt an approved asset if one is close.
@@ -72,7 +84,7 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
    my_new_thing((0, 0, 0))
    ```
 
-3. Compare the still with `references/catalogue.jpg` against the eight rules. For animals look at the face, feet and joints up close, standing and moving. Fix it here, not in the shot.
+3. Compare the still with `references/catalogue.jpg` against the rules above. For animals look at the face, feet and joints up close, standing and moving. Fix it here, not in the shot.
 4. Show the user the sheet when an asset is central to the story.
 5. After the user approves the finished video, offer to move the new asset into scripts/, add it to examples/catalogue and this table, and render a new catalogue.jpg.
 
@@ -92,6 +104,11 @@ A new animal of a similar build is a new entry in `creatures.KINDS` plus its col
 - `house`: use clean or ashy houses in one shot, not both. Only the front is detailed.
 - `lake.lake` is built round its pier at the origin, at a tenth of the real length. Batak houses hold up from about 10 m away.
 - `reliefmap` is for heights above about 100 km; its colours are an illustration, and ETOPO must be credited.
+- `sea.submerge()` fades every material into the water, so call it after everything is built. Glowing things that must stay bright need a material name starting with one of `sea.DRY`, such as `nofog_`.
+- `body.Body` is for views from behind, above, below or some metres away: the face is only a simple shape. Its colours are arguments; another cut of clothes needs a new `sea_bake.py` run.
+- `floor.Plume` needs its camera within `reach` metres (7 by default), lasts 96 frames and is slow: a shot with two of them took 46 minutes for 154 frames on the laptop.
+- `dwellers` and `floor.Robot` are made for the dark: check them before using them in daylight.
+- `floor.trench` and `floor.everest` are illustrations for the cut view from the front: heights and depths are to scale, the trench slopes are steepened.
 - `motorbike`: the kickstand stays down, the wheels do not visibly turn and the dial always says gear 2. Keep the rider's shots short or at mid distance; the face is always behind the visor.
 - `Street` builds thousands of objects: the first frame takes long, later ones are normal.
 - `PowerStation` and `Street` are built round the origin. To use one beside another set, parent its parentless objects to an empty and move that.

@@ -53,7 +53,8 @@ struct Overlay {
 
 /// An animated infographic. kind: "tag" (a pill with one line), "bars" (items compared), "people"
 /// (marked of total figures), "measure" (a dimension line growing across the thing being measured while its
-/// value counts up: width, value, unit, grow seconds), "stamp" (one loud word or sign, placed with x, size, tilt), "share" (one percentage on a full bar: items[0]), "trend" (a line with an arrow, direction 1 up or -1 down).
+/// value counts up: width, value, unit, grow seconds), "stamp" (one loud word or sign, placed with x, size, tilt), "share" (one percentage on a full bar: items[0]), "trend" (a line with an arrow, direction 1 up or -1 down), "gauge" (an instrument
+/// running from `from` to value in `grow` seconds beside a scrolling ruler: title, unit).
 #[derive(Deserialize)]
 struct Graphic {
     kind: String,
@@ -88,6 +89,12 @@ struct Graphic {
     unit: String,
     #[serde(default)]
     grow: Option<f32>,
+    /// "gauge" only: the reading at the start.
+    #[serde(default)]
+    from: f32,
+    /// "measure" only: draw the line downwards from the top, with the number to its right.
+    #[serde(default)]
+    vertical: bool,
 }
 
 #[derive(Deserialize)]
@@ -95,6 +102,19 @@ struct Item {
     label: String,
     value: f32,
     text: String,
+}
+
+/// Whole number with dots between the thousands.
+fn dotted(value: f32) -> String {
+    let whole = format!("{}", value.round() as i64);
+    let mut out = String::new();
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    out
 }
 
 fn ease(t: f32) -> f32 {
@@ -271,6 +291,52 @@ impl Picture {
                     <text x="0" y="226" font-size={note_size} fill={color} opacity={lit}>{g.note.as_str()}</text>
                 </g>)
             }
+            "measure" if g.vertical => {
+                let u = ((since - 0.15) / g.grow.unwrap_or(1.0)).clamp(0.0, 1.0);
+                let u = u * u * (3.0 - 2.0 * u);
+                let long = g.width.unwrap_or(260.0);
+                let tip = long * u;
+                let number = dotted(g.value * u);
+                let line = format!("M 0 0 L 0 {tip}");
+                let start = "M -24 0 L 24 0";
+                let end = format!("M -24 {tip} L 24 {tip}");
+                svgr!(<g stroke-linecap="round" stroke-linejoin="round" paint-order="stroke">
+                    <path d={line.clone()} stroke="#000000" stroke-opacity="0.75" stroke-width="16" fill="none" />
+                    <path d={line} stroke={color} stroke-width="8" fill="none" />
+                    <path d={start} stroke="#ffffff" stroke-width="8" fill="none" />
+                    <path d={end} stroke="#ffffff" stroke-width="8" fill="none" />
+                    <text x="46" y={long * 0.5 + 34.0} font-size="110" fill={color} stroke="#000000" stroke-width="18" text-anchor="start">{number}</text>
+                    <text x="112" y={long * 0.5 + 34.0} font-size="48" fill="#ffffff" stroke="#000000" stroke-width="10" text-anchor="start">{g.unit.as_str()}</text>
+                </g>)
+            }
+            "gauge" => {
+                let u = ((since - 0.05) / g.grow.unwrap_or(1.5)).clamp(0.0, 1.0);
+                let u = u * u * (3.0 - 2.0 * u);
+                let reading = g.from + (g.value - g.from) * u;
+                let number = dotted(reading);
+                // the ruler passes behind a fixed pointer; one big step every 72 px
+                let step = ((g.value - g.from).abs() / 12.0).max(1.0);
+                let shift = reading / step * 24.0;
+                let marks: Vec<Svgr> = (-3..=3)
+                    .map(|k| {
+                        let n = (shift / 24.0).floor() as i64 + k;
+                        let y = 66.0 + n as f32 * 24.0 - shift;
+                        let fade = (1.0 - ((y - 66.0) / 58.0).abs()).clamp(0.0, 1.0);
+                        let long = if n % 3 == 0 { 34.0 } else { 18.0 };
+                        svgr!(<rect x="-172" y={y - 2.0} width={long} height="4" rx="2" fill="#ffffff" fill-opacity={fade * 0.85} />)
+                    })
+                    .collect();
+                let title_size = fit(&g.title, 26.0, 250.0);
+                let size = fit("00.000 M", 62.0, 250.0);
+                let text = format!("{number} {}", g.unit);
+                svgr!(<g>
+                    <rect x="-195" y="0" width="390" height="132" rx="28" fill="#0b1018" fill-opacity="0.8" />
+                    {marks}
+                    <path d="M -116 66 L -134 56 L -134 76 Z" fill={color} />
+                    <text x="-98" y="40" font-size={title_size} fill="#9fb4c4" text-anchor="start">{g.title.as_str()}</text>
+                    <text x="-98" y="104" font-size={size} fill={color} text-anchor="start">{text}</text>
+                </g>)
+            }
             "measure" => {
                 // linear at first and settling at the end, so the line visibly travels across
                 let u = ((since - 0.15) / g.grow.unwrap_or(1.5)).clamp(0.0, 1.0);
@@ -364,7 +430,7 @@ impl Picture {
             _ => Svgr::empty(),
         };
         // the panel grows in from slightly small
-        let grow = if g.kind == "tag" || g.kind == "stamp" || g.kind == "measure" { 1.0 } else { 0.7 + 0.3 * spring(since) };
+        let grow = if g.kind == "tag" || g.kind == "stamp" || g.kind == "measure" || g.kind == "gauge" { 1.0 } else { 0.7 + 0.3 * spring(since) };
         let place = format!("translate({} {}) scale({grow})", g.x.unwrap_or(W / 2.0), g.top);
         svgr!(
             <g transform={place} opacity={opacity} font-family={self.spec.family.as_str()}

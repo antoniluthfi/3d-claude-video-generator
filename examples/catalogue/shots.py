@@ -4,7 +4,8 @@
         engine:7.3 airfield:8.3 touchdown:9.3 cumulus:10.3 \
         monument:11.3 sate:12.3 highlands:13.3 giant:14.3 cracked:15.3 planetoid:16.3 lane:17.3 \
         fish:18.3 flyers:19.3 hand:20.3 herd:21.3 \
-        eruption:22.3 basin:23.3 batak:24.3 ashes:25.3 cottage:26.3 sumatra:27.3 rider:28.3 cockpit:29.3
+        eruption:22.3 basin:23.3 batak:24.3 ashes:25.3 cottage:26.3 sumatra:27.3 rider:28.3 cockpit:29.3 \
+        sinking:30.3 anatomy:31.3 angler:32.3 deep:33.3 seabed:34.3 survey:35.3 silt:36.6 trench:37.3
 """
 import math
 import os
@@ -17,13 +18,16 @@ import shotkit as kit  # noqa: E402
 import airport  # noqa: E402
 import animals as small_animals  # noqa: E402
 import ash  # noqa: E402
+import body  # noqa: E402
 import car  # noqa: E402
 import city  # noqa: E402
 import clouds  # noqa: E402
 import cosmos  # noqa: E402
+import dwellers  # noqa: E402
 import fauna  # noqa: E402
 import firetruck  # noqa: E402
 import flora  # noqa: E402
+import floor  # noqa: E402
 import hands  # noqa: E402
 import house  # noqa: E402
 import kampung  # noqa: E402
@@ -32,9 +36,11 @@ import landmarks  # noqa: E402
 import lookbook  # noqa: E402
 import mood  # noqa: E402
 import mosquito  # noqa: E402
+import organs  # noqa: E402
 import motorbike  # noqa: E402
 import realism as R  # noqa: E402
 import reliefmap  # noqa: E402
+import sea  # noqa: E402
 import terrain  # noqa: E402
 from creatures import Animal  # noqa: E402
 from parts import camera, lamp, sun, times  # noqa: E402
@@ -284,7 +290,7 @@ def fish(shot):
     """Three kinds of fish and two mosquito larvae; size 1 is 1 m here, scale them down in a shot."""
     shot.interior = True
     lookbook.stage()
-    school = [small_animals.Fish(1.0, kind, i) for i, kind in enumerate(small_animals.FISH)]
+    school = [small_animals.Fish(1.0, kind, i) for i, kind in enumerate(list(small_animals.FISH)[:3])]  # dwellers adds two more
     larvae = [small_animals.Larva(0.8, i) for i in range(2)]
     for fr, t, k in times(shot):
         for i, f in enumerate(school):
@@ -432,10 +438,125 @@ def cockpit(shot):
     camera(shot, lambda fr, t, k: ((-0.25, 0, 1.66), (6, 0.15, 0.95), 16.5))
 
 
+def water(depth, sunlight=1.0, lamp_at=(-1.5, -2.5, 2.5), energy=60, haze=.5):
+    """The sea at one depth (0 surface, 1 = 200 m, 2 = no daylight) with a soft lamp from the front."""
+    s = sea.Sea()
+    s.at(1, depth, haze, sunlight)
+    li = lamp(lamp_at, energy, (.75, .92, 1), 1.2, "AREA")
+    li.data.size = 1.2
+    li.rotation_euler = (-V(lamp_at)).to_track_quat("-Z", "Y").to_euler()
+    return s
+
+
+def sinking(shot):
+    """The person seen from outside, sinking under the surface with bubbles and sunbeams."""
+    shot.interior = True
+    water(.15)
+    top, you, bubbles = sea.Surface(2.2), body.Body(), sea.Bubbles(60, 5, .006, .03)
+    sea.shafts([(-1.2, 1.5, 1.2), (.6, 2.5, 1.8), (1.8, 3, 1)], 2, -5, 1.2)
+    for fr, t, k in times(shot):
+        top.at(fr, t)
+        you.sink(fr, t + 2, (0, 0, 0), (-45, 10, 150))
+        bubbles.at(fr, t, lambda b: (0, 0, .5), -2, 2.2, .8, .2)
+    camera(shot, lambda fr, t, k: ((0, -3.6, -.9), (0, 0, .1), 36))
+    sea.submerge()
+
+
+def anatomy(shot):
+    """Ribs, windpipe and lungs in an opening of the shirt."""
+    shot.interior = True
+    water(.3)
+    you = body.Body()
+    window = organs.Window(you)
+    lamp((-.25, -1.1, .5), 7, (1, .95, .9), .5)
+    for fr, t, k in times(shot):
+        you.sink(fr, t, (0, 0, 0), (-14, 0, 180))
+        window.at(fr, 0, t)
+    camera(shot, lambda fr, t, k: ((-.2, -1.7, .05), (0, 0, .25), 45))
+    sea.submerge()
+
+
+def angler(shot):
+    shot.interior = True
+    water(2, 1, (-1.2, -2.2, 1.6), 40)
+    fish_ = dwellers.Angler(1.0)
+    for fr, t, k in times(shot):
+        fish_.at(fr, t, (0, 0, 0), math.radians(-60), gape=.45, power=14)
+    camera(shot, lambda fr, t, k: ((0, -2.5, .15), (0, 0, .05), 42))
+    sea.submerge()
+
+
+def deep(shot):
+    """Jellyfish, snailfish, lanternfish and two amphipods; each enlarged, not to scale with each other."""
+    shot.interior = True
+    water(1.7, 1, energy=90)
+    snail, lantern, jelly = dwellers.Snailfish(1.0), dwellers.lanternfish(.7), dwellers.Jelly(.45)
+    pods = [dwellers.Amphipod(.5, i) for i in range(2)]
+    for fr, t, k in times(shot):
+        snail.at(fr, t, (0, 0, .35), math.radians(200))
+        lantern.at(fr, t, (.1, 0, -.15), math.radians(195))
+        jelly.at(fr, t, (.1, .3, 1.05))
+        for i, one in enumerate(pods):
+            one.at(fr, t, (-.3 + .6 * i, 0, -.6), 0 if i else 3.6)
+    camera(shot, lambda fr, t, k: ((0, -2.9, .1), (0, 0, .1), 42))
+    sea.submerge()
+
+
+def seabed(shot):
+    """Mud with stones and burrows, a plastic bag and a sea cucumber."""
+    shot.interior = True
+    water(2, 1, (-1.2, -1.2, 2.2))
+    height, bag = floor.mud(), floor.Bag(1.0)
+    dwellers.cucumber((-.45, .35, height(-.45, .35)), .28, .5)
+    for fr, t, k in times(shot):
+        bag.at(fr, t, (.1, 0, height(.1, 0) + .05), (.15, .1, .4))
+    camera(shot, lambda fr, t, k: ((0, -1.9, .75), (0, .1, .2), 36))
+    sea.submerge()
+
+
+def survey(shot):
+    """The survey robot above the mud."""
+    shot.interior = True
+    water(2, 1, (-2, -3, 3))
+    floor.mud(stones=30)
+    robot = floor.Robot()
+    for fr, t, k in times(shot):
+        robot.at(fr, (0, 0, .9), (0, 0, -.9))
+    camera(shot, lambda fr, t, k: ((.3, -5.2, 1.3), (.1, 0, .85), 40))
+    sea.submerge()
+
+
+def silt(shot):
+    """Feet landing in the mud: a simulated cloud, drawn as a real volume."""
+    shot.interior = True
+    water(2, 1, (-1.5, -2.5, 2.5), 90)
+    height, you = floor.mud(), body.Body()
+    plume = floor.Plume(shot.frames[0])
+    for fr, t, k in times(shot):
+        you.cloth(fr, t)
+        you.pose(fr, (0, 0, height(0, 0) + .955), (0, 0, 180), arm_l=(-20, -18, 0), arm_r=(-14, 20, 0))
+        plume.at(fr, t, 0, height)
+    camera(shot, lambda fr, t, k: ((-.5, -3.2, .75), (0, 0, .62), 36))
+    sea.submerge()
+
+
+def trench(shot):
+    """The trench cut open with the eroded 8.8 km mountain in it; 1 unit = 1 km."""
+    shot.interior = True
+    water(.3, 1.5, haze=.16)
+    floor.outside()
+    floor.trench()
+    floor.everest().location = (0, 4.2, -10.95)
+    camera(shot, lambda fr, t, k: ((-5, -27, 1.5), (0, 4, -5.2), 32))
+    sea.submerge()
+
+
 kit.run({"animals": animals, "cars": cars, "plants": plants, "small": small, "street": street, "ruins": ruins, "reactor": reactor,
          "engine": engine, "airfield": airfield, "touchdown": touchdown, "cumulus": cumulus,
          "monument": monument, "sate": sate, "highlands": highlands,
          "giant": giant, "cracked": cracked, "planetoid": planetoid, "lane": lane,
          "fish": fish, "flyers": flyers, "hand": hand, "herd": herd,
          "eruption": eruption, "basin": basin, "batak": batak, "ashes": ashes, "cottage": cottage,
-         "sumatra": sumatra, "rider": rider, "cockpit": cockpit})
+         "sumatra": sumatra, "rider": rider, "cockpit": cockpit,
+         "sinking": sinking, "anatomy": anatomy, "angler": angler, "deep": deep, "seabed": seabed, "survey": survey,
+         "silt": silt, "trench": trench})
